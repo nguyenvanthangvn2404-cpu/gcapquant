@@ -1,3 +1,4 @@
+# BẢN MỚI 31/12: chép hết từ dòng này trở xuống
 # Tự lấy giá cuối ngày rồi đưa trang lên GitHub Pages. Bật một lần theo HUONG-DAN-TU-DONG.txt, sau đó không phải làm gì.
 name: Cập nhật giá
 on:
@@ -14,7 +15,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: cap-nhat-gia
+  group: cap-nhat-gia-2
 jobs:
   cap-nhat:
     runs-on: ubuntu-latest
@@ -24,6 +25,27 @@ jobs:
       url: ${{ steps.dua-len.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
+      # up từng file lên GitHub thì mất thư mục, bước này tự xếp file về đúng chỗ
+      - name: Xếp file vào đúng thư mục
+        run: |
+          xep() {
+            thu_muc=$1; shift
+            for f in "$@"; do
+              if [ -f "$f" ]; then mkdir -p "$thu_muc"; mv -f "$f" "$thu_muc/$f"; fi
+            done
+          }
+          xep js core.js dca.js fiin.js home.js ui.js xlsx.full.min.js xlsx.LICENSE.txt
+          xep robots ema-kumo-may.js
+          xep data sample.json top50.json
+          xep cong-cu cap_nhat_gia.py
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -A
+            git commit -qm 'Xếp file vào đúng thư mục'
+            git pull -q --rebase
+            git push -q
+          fi
       - name: Lấy giá mới
         id: gia
         continue-on-error: true

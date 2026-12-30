@@ -1,0 +1,59 @@
+# Tự lấy giá cuối ngày rồi đưa trang lên GitHub Pages. Bật một lần theo HUONG-DAN-TU-DONG.txt, sau đó không phải làm gì.
+name: Cập nhật giá
+on:
+  schedule: # giờ UTC, cộng 7 ra giờ Việt Nam. Phiên đã lấy rồi thì các lần sau tự bỏ qua
+    - cron: '23 10 * * 1-5' # 17:23
+    - cron: '53 12 * * 1-5' # 19:53
+    - cron: '37 15 * * 1-5' # 22:37
+    - cron: '41 23 * * 1-5' # 6:41 sáng hôm sau
+  workflow_dispatch: # nút bấm chạy tay
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: cap-nhat-gia
+jobs:
+  cap-nhat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.dua-len.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Lấy giá mới
+        id: gia
+        continue-on-error: true
+        run: python3 cong-cu/cap_nhat_gia.py
+      - name: Lưu dữ liệu mới vào kho
+        id: luu
+        run: |
+          if [ -n "$(git status --porcelain data)" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add data
+            git commit -qm "Giá mới $(date -u +%F)"
+            git pull -q --rebase
+            git push -q
+            echo 'moi=1' >> "$GITHUB_OUTPUT"
+          fi
+      # chỉ đưa lên khi có giá mới, khi chủ trang sửa trang, hoặc khi bấm chạy tay
+      - name: Gom file của trang
+        if: steps.luu.outputs.moi == '1' || github.event_name != 'schedule'
+        run: mkdir _trang && cp -r index.html style.css js robots data _trang/
+      - uses: actions/configure-pages@v5
+        if: steps.luu.outputs.moi == '1' || github.event_name != 'schedule'
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.luu.outputs.moi == '1' || github.event_name != 'schedule'
+        with:
+          path: _trang
+      - uses: actions/deploy-pages@v4
+        id: dua-len
+        if: steps.luu.outputs.moi == '1' || github.event_name != 'schedule'
+      # báo đỏ (GitHub gửi mail cho chủ kho) khi không lấy được giá; trang vẫn chạy với giá cũ
+      - name: Báo lỗi nếu không lấy được giá
+        if: steps.gia.outcome == 'failure'
+        run: exit 1

@@ -57,3 +57,4 @@ jobs:
       - name: Báo lỗi nếu không lấy được giá
         if: steps.gia.outcome == 'failure'
         run: exit 1
+

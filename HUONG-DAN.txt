@@ -1,0 +1,19 @@
+GCAPQuant - cách đưa trang lên tên miền riêng
+(Muốn trang tự lấy giá mỗi ngày: làm theo HUONG-DAN-TU-DONG.txt thay cho mục 1 đến 3.)
+1. Đăng ký tên miền gcapquant.com (nếu còn) và một dịch vụ lưu trang tĩnh.
+2. Tải nguyên cả thư mục này lên, giữ đúng cấu trúc. Trang chính là index.html.
+3. Trang không cần máy chủ xử lý: backtest chạy ngay trên máy người xem.
+4. Lưu ý: data/sample.json là dữ liệu mẫu trích từ CafeF và ai mở trang cũng đọc được.
+   Hãy kiểm tra quyền sử dụng dữ liệu trước khi công khai, hoặc thay bằng dữ liệu được phép.
+5. Chạy thử trên máy: mở cửa sổ lệnh trong thư mục, gõ  python -m http.server  rồi vào http://localhost:8000
+   (bấm đúp trực tiếp vào index.html sẽ không tải được dữ liệu mẫu).
+
+Thêm robot mới: tạo robots/ten-robot.js theo mẫu robots/ema-kumo-may.js
+(generate trả về danh sách lệnh, indicators trả về đường chỉ báo) và thêm một dòng <script> trong index.html.
+Robot có thêm hàm walk (chạy từng phiên, xem mẫu) thì biết lệnh nào bị bỏ vì hết tiền; chỉ có generate thì vẫn chạy như trước.
+
+Bộ đọc Excel js/xlsx.full.min.js là bản 0.18.5. Hãng đã ra bản 0.20.3 vá lỗi bảo mật khi mở file Excel lạ:
+tải https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js rồi chép đè lên file cũ.
+
+Nguồn dữ liệu Fiin chỉ hoạt động khi mở trang trên claude.ai bằng tài khoản đã kết nối Fiin.
+Khi đưa lên tên miền riêng, hãy dùng nguồn CafeF.

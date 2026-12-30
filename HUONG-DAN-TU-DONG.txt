@@ -1,0 +1,38 @@
+GCAPQuant - bật tự lấy giá cổ phiếu (làm một lần, khoảng 6 bước)
+
+Sau khi bật: mỗi ngày giao dịch, GitHub tự lấy giá cuối ngày từ CafeF rồi tự đưa lên trang.
+Không phải tải file, không phải up lên, không phải mở máy tính. Trang ghi rõ "giá đến hết phiên ngày nào".
+Đây là giá CUỐI NGÀY, không phải giá nhảy trong phiên. Backtest tính theo nến ngày nên chỉ cần giá này.
+
+CÁC BƯỚC
+1. Vào https://github.com, tạo tài khoản miễn phí (hoặc đăng nhập tài khoản đang có).
+2. Bấm dấu + ở góc trên bên phải, chọn New repository. Đặt tên gcapquant, chọn Public, bấm Create repository.
+   (Bản miễn phí chỉ cho làm trang web từ kho Public, nghĩa là ai cũng xem được mã nguồn.)
+3. Bấm dòng "uploading an existing file". Mở thư mục này trên máy, chọn TẤT CẢ file và thư mục bên trong rồi kéo thả vào.
+   Chờ hiện đủ rồi bấm Commit changes.
+   Nhìn danh sách phải thấy có thư mục .github. Nếu thiếu (máy Mac hay giấu thư mục này, bấm Cmd + Shift + dấu chấm để hiện):
+   bấm Add file > Create new file, gõ tên  .github/workflows/cap-nhat-gia.yml  rồi dán nội dung file cùng tên vào, bấm Commit changes.
+4. Vào Settings > Pages. Ở mục Source chọn GitHub Actions.
+5. Vào tab Actions > Cập nhật giá > Run workflow > Run workflow. Chờ hiện dấu xanh.
+   (Lần chạy đầu ngay sau bước 3 có thể báo đỏ vì lúc đó chưa làm bước 4, bỏ qua.)
+6. Mở trang: https://TEN-TAI-KHOAN.github.io/gcapquant/
+   Dòng "Nguồn dữ liệu: CafeF" phải ghi ngày của phiên gần nhất.
+
+Dùng tên miền riêng: Settings > Pages > Custom domain, gõ tên miền rồi làm theo hướng dẫn trỏ DNS hiện ra ở đó.
+
+NÊN BIẾT
+- Máy tự kiểm tra 4 lần mỗi ngày giao dịch (khoảng 17:23, 19:53, 22:37 và 6:41 sáng hôm sau). GitHub có thể chạy trễ.
+  Phiên nào lấy rồi thì các lần sau tự bỏ qua. Ngày nghỉ không có gì mới thì không làm gì.
+- Lấy lỗi hoặc file của CafeF thiếu thì trang giữ nguyên giá cũ và GitHub gửi mail báo cho chủ tài khoản.
+  Vào tab Actions, bấm vào lần chạy báo đỏ để xem lý do bằng tiếng Việt.
+- Máy nào từng tải file giá lên trang thì vẫn thấy file đó. Vào mục Dữ liệu, bấm
+  "Xoá dữ liệu đã tải, dùng lại dữ liệu mẫu" một lần để nhận giá tự động.
+- Thêm mã khác: mở cong-cu/cap_nhat_gia.py, thêm mã vào dòng MA_THEM.
+- Không dùng GitHub vẫn được: cài Python, mở cửa sổ lệnh trong thư mục này, gõ  python cong-cu/cap_nhat_gia.py
+  rồi đưa thư mục data lên chỗ đang để trang. Cách này phải tự chạy mỗi lần.
+
+QUYỀN DÙNG DỮ LIỆU
+- Giá lấy từ trang tải dữ liệu công khai của CafeF: https://cafef.vn/du-lieu/du-lieu-download.chn
+  Trang này không ghi cho phép hay cấm đăng lại dữ liệu trên trang khác; bản quyền ghi là của VCCorp.
+  Trước khi quảng bá trang rộng rãi, nên hỏi CafeF qua mục "Liên hệ dữ liệu" ở cuối trang đó.
+- GitHub Pages miễn phí không dành cho trang bán hàng hoặc bán dịch vụ. Nếu trang thu phí thì dùng chỗ lưu trữ khác.

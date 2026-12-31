@@ -1,4 +1,4 @@
-# BẢN MỚI 31/12: chép hết từ dòng này trở xuống
+# BẢN CÓ COIN: chép hết từ dòng này trở xuống
 # Tự lấy giá cuối ngày rồi đưa trang lên GitHub Pages. Bật một lần theo HUONG-DAN-TU-DONG.txt, sau đó không phải làm gì.
 name: Cập nhật giá
 on:
@@ -7,6 +7,8 @@ on:
     - cron: '53 12 * * 1-5' # 19:53
     - cron: '37 15 * * 1-5' # 22:37
     - cron: '41 23 * * 1-5' # 6:41 sáng hôm sau
+    - cron: '7 1 * * *' # 8:07, giá coin, cả cuối tuần
+    - cron: '37 5 * * *' # 12:37, giá coin, phòng lần trước lỗi
   workflow_dispatch: # nút bấm chạy tay
   push:
     branches: [main]
@@ -14,10 +16,11 @@ permissions:
   contents: write
   pages: write
   id-token: write
-concurrency:
-  group: cap-nhat-gia-2
 jobs:
   cap-nhat:
+    if: github.event_name != 'schedule' || !contains(fromJSON('["7 1 * * *", "37 5 * * *"]'), github.event.schedule)
+    concurrency:
+      group: cap-nhat-gia-2
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -34,10 +37,11 @@ jobs:
               if [ -f "$f" ]; then mkdir -p "$thu_muc"; mv -f "$f" "$thu_muc/$f"; fi
             done
           }
-          xep js core.js dca.js fiin.js home.js ui.js xlsx.full.min.js xlsx.LICENSE.txt
-          xep robots ema-kumo-may.js
+          xep js coin.js core.js dca.js fiin.js home.js ui.js xlsx.full.min.js xlsx.LICENSE.txt
+          xep robots coin-ema.js ema-kumo-may.js
           xep data sample.json top50.json
-          xep cong-cu cap_nhat_gia.py
+          xep data/coin btc-1d.json btc-1h.json btc-moi.json
+          xep cong-cu cap_nhat_gia.py gia_coin.py
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -79,4 +83,28 @@ jobs:
       - name: Báo lỗi nếu không lấy được giá
         if: steps.gia.outcome == 'failure'
         run: exit 1
-
+  # Giá coin chạy riêng: lỗi ở đây không ảnh hưởng giá cổ phiếu, và ngược lại.
+  # Chỉ lưu vào kho, không phải đưa trang lên lại, vì tab Coin đọc thẳng file giá mới trong kho.
+  gia-coin:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' && contains(fromJSON('["7 1 * * *", "37 5 * * *"]'), github.event.schedule)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: gia-coin
+    steps:
+      - uses: actions/checkout@v6
+      - name: Lấy giá coin
+        run: python3 cong-cu/gia_coin.py
+      - name: Lưu giá coin vào kho
+        run: |
+          if [ -n "$(git status --porcelain data/coin)" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add data/coin
+            git commit -qm "Giá coin $(date -u +%F)"
+            for lan in 1 2 3; do # máy lấy giá cổ phiếu có thể đang lưu cùng lúc
+              git pull -q --rebase && git push -q && exit 0
+              sleep 10
+            done
+            exit 1
+          fi

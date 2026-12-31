@@ -9,7 +9,7 @@ từng ngày, nên giá mới và giá cũ luôn cùng một cách điều chỉ
 Không phải khai báo mã: data/ma/ có mọi mã trên HOSE, HNX và UPCOM mà file của CafeF có, trang chỉ tải mã nào người xem gõ.
 data/ma/ nặng nên chỉ đưa lên trang, không lưu vào kho GitHub; mỗi lần đưa trang lên thì tạo lại.
 """
-import csv, datetime, io, json, os, re, shutil, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zipfile
+import csv, datetime, io, json, math, os, re, shutil, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zipfile
 
 TRANG = 'https://cafef.vn/du-lieu/du-lieu-download.chn'
 MIEN = ('.cafef.vn', '.mediacdn.vn')  # chỉ tải file từ các tên miền này
@@ -57,8 +57,31 @@ def tim_file(html):
 
 
 def la_ma(t):
-    """Mã cổ phiếu hoặc quỹ ETF; bỏ chứng quyền (dạng CVNM2501) vì chỉ sống vài tháng."""
-    return re.fullmatch(r'[A-Z0-9]{3,8}', t) and not re.fullmatch(r'C[A-Z0-9]{3}\d{4}', t)
+    """Mã cổ phiếu hoặc quỹ ETF; bỏ chứng quyền (dạng CVNM2501) vì chỉ sống vài tháng, và bỏ các chỉ số như VNXALL."""
+    return re.fullmatch(r'[A-Z0-9]{3,8}', t) and not re.fullmatch(r'C[A-Z0-9]{3}\d{4}|VNX?ALL.*|VN(INDEX|30|70|100|MID|SML).*|(HNX|HASTC|UPCOM).+', t)
+
+
+# File của CafeF ghi phiên thứ Sáu 25/08/2023 của các mã sàn HNX thêm một lần nữa vào thứ Bảy 26/08, bằng giá chưa điều chỉnh.
+# Đã so 47 mã có cả hai dòng: khối lượng trùng nhau hết. Mã nào thiếu dòng thứ Sáu thì lấy từ dòng thứ Bảy.
+THU_SAU, THU_BAY = 20230825, 20230826
+
+
+def bu_thu_sau(m, r):
+    """Đổi dòng thứ Bảy sang giá điều chỉnh. Hệ số tìm bằng cách thử: giá gốc sàn HNX là bội số của 100 đồng, hệ số đúng thì
+    mọi giá của 12 phiên trước đó chia ra đều tròn 100 đồng. Không chắc thì trả None, thà thiếu một phiên còn hơn ghi sai."""
+    gan = sorted(d for d in m if d < THU_SAU)[-12:]
+    if len(gan) < 12:
+        return None
+    dong, thu = m[gan[-1]][3], []
+    for goc in range(max(1, int(r[3] * 9)), int(r[3] * 11.2) + 2):
+        k = dong / goc * 10
+        x = [v / k * 10 for d in gan for v in m[d][:4]]
+        thu.append((sum(abs(v - round(v)) for v in x) / len(x), k))
+    thu.sort()
+    (sai, k), (sai2, k2) = thu[0], (thu + [(1, 0)])[1]
+    if sai >= .05 or sai2 < 1.5 * sai + .005 and abs(k2 / k - 1) >= .004:
+        return None
+    return [so(round(v * k, 4)) for v in r[:4]] + [r[4]]
 
 
 def doc(nd, ten, can_lay, ngay):
@@ -70,7 +93,7 @@ def doc(nd, ten, can_lay, ngay):
     f = [n for n in z.namelist() if ten in n.upper() and n.lower().endswith('.csv')]
     if len(f) != 1:
         raise Loi(f'Trong zip không có đúng một file {ten}: {z.namelist()}')
-    ma = {}
+    ma, bay = {}, {}
     with z.open(f[0]) as h:  # đọc hết file nên zip hỏng sẽ báo lỗi CRC
         dong = csv.reader(io.TextIOWrapper(h, encoding='utf-8-sig', newline=''))
         dau = [x.strip().lower() for x in next(dong, [])]
@@ -85,28 +108,58 @@ def doc(nd, ten, can_lay, ngay):
             except ValueError:  # dòng hỏng của một mã thì bỏ dòng đó
                 continue
             if c > 0 and 19900101 <= d <= ngay:
-                ma.setdefault(r[0], {})[d] = [so(o), so(hi), so(lo), so(c), so(v)]
+                if d not in cuoi_tuan:
+                    cuoi_tuan[d] = la_cuoi_tuan(d)
+                if not cuoi_tuan[d]:
+                    ma.setdefault(r[0], {})[d] = [so(o), so(hi), so(lo), so(c), so(v)]
+                elif d == THU_BAY:
+                    bay[r[0]] = [o, hi, lo, c, so(v)]
+    for t, r in bay.items():
+        if t in ma and THU_SAU not in ma[t] and (moi := bu_thu_sau(ma[t], r)):
+            ma[t][THU_SAU] = moi
     return {t: dict(zip('dohlcv', [sorted(m), *map(list, zip(*(m[d] for d in sorted(m))))])) for t, m in ma.items()}
+
+
+cuoi_tuan = {}  # nhớ lại từng ngày cho nhanh
+
+
+def la_cuoi_tuan(d):
+    """Thứ Bảy, Chủ nhật và ngày không có thật: sàn không giao dịch nên dòng đó là ghi nhầm."""
+    try:
+        return datetime.date(d // 10000, d // 100 % 100, d % 100).weekday() > 4
+    except ValueError:
+        return True
 
 
 def so(x):
     return int(x) if x == int(x) else x
 
 
-# lần cập nhật đầu đã đưa vào kho vài chỗ CafeF chưa trừ phần chia cổ tức; ở các ngày này dữ liệu gốc của trang có giá đứng yên
-DA_LECH = {('GEE', 20240815), ('GMD', 20261007), ('MSB', 20250908), ('MWG', 20210830)}
+# Các lần chia cổ phiếu mà file CafeF chưa trừ vào giá trước đó, theo thông báo của công ty và VSDC: ngày giao dịch không hưởng quyền,
+# số cổ phiếu mới trên một cổ phiếu cũ. CafeF sửa rồi thì bảng này tự không còn tác dụng. Muốn thêm: ghi thêm một dòng.
+CHIA = {
+    ('GMD', 20261007): .5,   # cổ phiếu thưởng 2:1
+    ('KDH', 20261007): .1,   # cổ tức cổ phiếu 100:10
+    ('MSB', 20250908): .2,   # cổ tức cổ phiếu 100:20
+    ('MWG', 20210830): .5,   # cổ tức cổ phiếu 2:1
+}
+# giảm thật, không phải lỗi: ngày đầu ở HOSE giá tham chiếu là bình quân 30 phiên trước đó ở UPCOM
+GIAM_THAT = {('GEE', 20240815)}
 
 
 def va_chia(t, cu, moi):
-    """Chỗ nào file mới nhảy quá biên độ HOSE mà dữ liệu cũ không nhảy thì chỉnh giá trước ngày đó theo dữ liệu cũ."""
+    """Chỉnh giá trước ngày chia theo bảng CHIA; chỗ khác mà file mới nhảy quá biên độ HOSE trong khi dữ liệu cũ không nhảy thì theo dữ liệu cũ."""
     vt, c = {d: i for i, d in enumerate(cu['d'])}, moi['c']
     for i in range(len(c) - 1, 0, -1):
         a, b = vt.get(moi['d'][i - 1]), vt.get(moi['d'][i])
-        if a is None or b is None or abs(c[i] / c[i - 1] - 1) <= .105:
-            continue
-        buoc = 1 if (t, moi['d'][i]) in DA_LECH else cu['c'][b] / cu['c'][a]
-        if abs(buoc - 1) < .08:
-            k = c[i] / c[i - 1] / buoc
+        nhay, chia = c[i] / c[i - 1], CHIA.get((t, moi['d'][i]))
+        k = 0
+        if chia:  # còn nhảy gần đúng bằng phần chia thì mới chỉnh, để không trừ hai lần
+            k = 1 / (1 + chia) if abs(math.log(nhay * (1 + chia))) < abs(math.log(nhay)) else 0
+        elif a is not None and b is not None and abs(nhay - 1) > .105 and (t, moi['d'][i]) not in GIAM_THAT:
+            buoc = cu['c'][b] / cu['c'][a]
+            k = nhay / buoc if abs(buoc - 1) < .08 else 0
+        if k:
             for x in 'ohlc':
                 moi[x][:i] = [so(round(v * k, 4)) for v in moi[x][:i]]
             print(f"{t}: giá trước {moi['d'][i]} nhân {k:.4f} vì file mới chưa trừ phần chia cổ tức")
@@ -161,7 +214,7 @@ def tao_ma(zip_gia, gia_hose, moi, ngay):
             f.write('\ndata/ma/\ndata/ma.tam/\n')
     shutil.rmtree(tam, ignore_errors=True)
     os.makedirs(tam)
-    ds, dem = {}, {}
+    ds, dem, san_cu = {}, {}, {}
     for san, ten in (('UPCOM', '.UPCOM.'), ('HNX', '.HNX.'), ('HOSE', '.HSX.')):
         try:
             gia = gia_hose if san == 'HOSE' else doc(zip_gia, ten, la_ma, ngay)
@@ -171,7 +224,10 @@ def tao_ma(zip_gia, gia_hose, moi, ngay):
         for t, s in gia.items():
             # mã từng chuyển sàn nằm ở hai file: lấy file của sàn đang giao dịch, không nối, vì hai file có thể điều chỉnh giá khác nhau
             if t in ds and ds[t][1] > s['d'][-1]:
+                san_cu[t] = [san, s['d'][-1]]
                 continue
+            if t in ds:
+                san_cu[t] = ds[t]
             s = moi.get(t, s)  # các mã có sẵn trên trang: dùng đúng dữ liệu đã kiểm
             with open(os.path.join(tam, t + '.json'), 'w', encoding='utf-8') as f:
                 json.dump(s, f, separators=(',', ':'))
@@ -179,7 +235,8 @@ def tao_ma(zip_gia, gia_hose, moi, ngay):
     for san, _ in ds.values():
         dem[san] = dem.get(san, 0) + 1
     with open(os.path.join(tam, 'danh-sach.json'), 'w', encoding='utf-8') as f:
-        json.dump({'ngay': ngay, 'ma': {t: ds[t][0] for t in sorted(ds)}}, f, separators=(',', ':'))
+        # cu: mã từng ở sàn khác, sàn nào và tới ngày nào, để trang nói rõ vì sao giá bắt đầu muộn
+        json.dump({'ngay': ngay, 'ma': {t: ds[t][0] for t in sorted(ds)}, 'cu': san_cu}, f, separators=(',', ':'))
     shutil.rmtree(MA, ignore_errors=True)
     os.rename(tam, MA)
     print(f'Đã tạo giá riêng cho {len(ds)} mã: ' + ', '.join(f'{k} {v}' for k, v in sorted(dem.items())))
@@ -235,6 +292,9 @@ def chay():
         raise Loi(f'Chỉ {du_ngay}/{tong} mã có giá phiên {ngay}, file của CafeF có thể chưa đủ.')
     co_san = {t: s for dl in moi.values() for t, s in dl.items() if t != 'VNINDEX'}
     tao_ma(zip_gia, hose, co_san, ngay)
+    anh = os.path.join(KHO, 'chia-se.png')  # ảnh hiện khi chia sẻ link: để trong data/ thì mới được đưa lên trang
+    if os.path.exists(anh):
+        shutil.copyfile(anh, os.path.join(DATA, 'chia-se.png'))
     for tam, that in [ghi(ten, dl) for ten, dl in moi.items()]:
         os.replace(tam, that)
     if ngay <= dang_co and thieu:

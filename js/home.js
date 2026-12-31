@@ -1,7 +1,7 @@
 /* Trang Chiến lược: hai ô giới thiệu, mở backtest */
 (function(){
 const $=id=>document.getElementById(id),r=ROBOTS[0];
-$('fullrules').innerHTML=r.rules.map(([h,l])=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');
+$('fullrules').innerHTML=[...r.rules,['Cách mô phỏng',window.Core.NOTES]].map(([h,l])=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('');
 document.querySelector('.strats').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const open=b.getAttribute('aria-expanded')!=='true';
   document.querySelectorAll('.strats button').forEach(x=>{const on=x===b&&open;x.setAttribute('aria-expanded',on);$('s-'+x.dataset.s).hidden=!on});
   if(open)$('s-'+b.dataset.s).scrollIntoView({behavior:'smooth',block:'nearest'})};

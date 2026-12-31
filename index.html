@@ -4,18 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GCAPQuant</title>
-<meta name="description" content="Chạy thử chiến lược giao dịch cổ phiếu Việt Nam trên dữ liệu quá khứ: đường vốn so với VNINDEX, từng điểm mua bán, và mua gom định kỳ. Giá cuối ngày tự cập nhật.">
+<meta name="description" content="Chạy thử chiến lược giao dịch cổ phiếu Việt Nam trên giá quá khứ, so với VNINDEX, xem từng điểm mua bán và tính thử mua gom định kỳ. Giá cuối ngày tự cập nhật.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233d3121'/%3E%3Cpath d='M5 23l6-7 5 4 10-12' fill='none' stroke='%23d8b65a' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<!-- khi chia sẻ link lên Facebook, Zalo. Đổi tên miền thì sửa hai địa chỉ dưới đây -->
+<!-- đổi tên miền thì sửa og:url và og:image -->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="GCAPQuant: chạy thử chiến lược cổ phiếu Việt Nam">
-<meta property="og:description" content="Chạy thử chiến lược giao dịch cổ phiếu Việt Nam trên dữ liệu quá khứ: đường vốn so với VNINDEX, từng điểm mua bán, và mua gom định kỳ. Giá cuối ngày tự cập nhật.">
+<meta property="og:description" content="Chạy thử chiến lược giao dịch cổ phiếu Việt Nam trên giá quá khứ, so với VNINDEX, xem từng điểm mua bán và tính thử mua gom định kỳ. Giá cuối ngày tự cập nhật.">
 <meta property="og:url" content="https://nguyenvanthangvn2404-cpu.github.io/gcapquant/">
 <meta property="og:image" content="https://nguyenvanthangvn2404-cpu.github.io/gcapquant/data/chia-se.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Trang backtest robot giao dịch cổ phiếu Việt Nam: tải file giá, nhập mã hoặc danh mục, xem đường vốn so với VNINDEX và từng điểm mua bán. Có mô tả Robot EMA – Kumo.">
-<link rel="stylesheet" href="style.css?v=3112b">
+<link rel="stylesheet" href="style.css?v=3112d">
 </head>
 <body>
 <header><div class="wrap">
@@ -25,27 +24,27 @@
 <main class="wrap">
 
 <section id="v-backtest">
-  <div class="phead"><h1>Chạy thử chiến lược (backtest)</h1><p>Nếu từ trước tới nay cứ mua bán đúng quy tắc này thì lãi hay lỗ? Chọn cổ phiếu, bấm nút, xem kết quả.</p></div>
+  <div class="phead"><h1>Chạy thử chiến lược (backtest)</h1><p>Từ trước tới nay cứ mua bán đúng quy tắc thì lãi hay lỗ bao nhiêu.</p></div>
   <div class="card form">
-    <h2 class="stp"><i>1</i>Chọn kiểu chạy thử</h2>
+    <h2 class="stp"><i>1</i>Kiểu chạy</h2>
     <div class="modes" role="group" aria-label="Kiểu chạy thử">
-      <button type="button" data-m="one"><b>Một mã</b><span>Nhồi lệnh, vốn không giới hạn</span></button>
-      <button type="button" data-m="many"><b>Danh mục</b><span>Một hay nhiều mã, chia vốn theo rủi ro</span></button>
+      <button type="button" data-m="one"><b>Một mã</b><span>Gặp tín hiệu là mua, vốn không giới hạn</span></button>
+      <button type="button" data-m="many"><b>Danh mục</b><span>Nhiều mã chung một số vốn, chia theo rủi ro</span></button>
     </div>
-    <h2 class="stp"><i>2</i>Chọn cổ phiếu</h2>
+    <h2 class="stp"><i>2</i>Cổ phiếu</h2>
     <div class="f grow"><label for="tk" id="tklab"></label><div class="chips"><span id="chips"></span><input id="tk" list="tklist" autocomplete="off"><datalist id="tklist"></datalist></div></div>
-    <div class="presets" id="pre-many">Danh mục mẫu (chọn tháng 12/2026):
+    <div class="presets" id="pre-many">Danh mục mẫu (lập tháng 12/2026):
       <button data-p="HAH HPG MBB TCB NLG">5 mã</button>
       <button data-p="HAH HPG MBB TCB NLG BSR VHC KBC">8 mã</button>
       <button data-p="PNJ DGC FPT HAG DXG NVL NTL YEG VND TPB">10 mã rủi ro</button>
       <button data-p="FPT VIX HPG SHB SSI HDB TCB VPB MSN VCB MBB BSR MWG PNJ CTG STB GEX NVL ACB VCI TPB VND CII MSB VJC VNM KDH VSC PVT VPI BID DXG GMD TCH POW PLX GEE TCX VIB LPB HCM EIB FRT PVD VPL PDR GAS MCH NKG DIG">Top 50 thanh khoản</button>
       <button id="rnd5">5 mã ngẫu nhiên</button>
       <button data-p="">Xoá hết</button>
-      <p class="hint">Các danh mục mẫu được chọn khi đã biết mã nào tăng tốt, nên kết quả đẹp hơn thực tế. Bấm “5 mã ngẫu nhiên” để so.</p></div>
+      <p class="hint">Các danh mục này lập khi đã biết giá sau đó nên kết quả đẹp hơn thực tế, không phải gợi ý mua. Bấm 5 mã ngẫu nhiên để so.</p></div>
     <div class="presets" id="pre-one">Chọn nhanh:
       <button data-p="HPG">HPG</button><button data-p="FPT">FPT</button><button data-p="MBB">MBB</button><button data-p="HAG">HAG</button></div>
     <h2 class="stp"><i>3</i>Vốn và thời gian</h2>
-    <label class="f">Vốn (tỷ đồng)<input id="capital" type="number" min="0.1" step="0.1" value="1"></label>
+    <label class="f"><span id="caplab">Vốn (tỷ đồng)</span><input id="capital" type="number" min="0.1" step="0.1" value="1"></label>
     <label class="f">Từ ngày<input id="start" type="date" value="2012-04-01"></label>
     <details id="opts" class="adv"><summary>Tuỳ chọn thêm <span id="optstate"></span></summary>
       <div class="advrow">
@@ -53,45 +52,45 @@
     <label class="f" id="riskf">Rủi ro mỗi lệnh (%)<input id="risk" type="number" min="0.1" max="10" step="0.1" value="1.5"></label>
     <label class="f">Cách tính lãi<select id="compound"><option value="1">Có lãi kép</option><option value="0">Không lãi kép</option></select></label>
     <label class="f">Trượt giá mỗi lần mua, bán (%)<input id="slip" type="number" min="0" max="5" step="0.1" value="0"></label>
-    <label class="f">Tối đa mỗi lệnh (% khối lượng một phiên, 0 là không giới hạn)<input id="vol" type="number" min="0" max="100" step="1" value="0"></label>
+    <label class="f">Mỗi lệnh tối đa bao nhiêu % khối lượng một phiên (0: không giới hạn)<input id="vol" type="number" min="0" max="100" step="1" value="0"></label>
       </div>
     <details id="adv" class="adv"><summary>Điều kiện vào lệnh <span id="advstate">(mặc định)</span></summary>
       <div class="advrow" id="params"></div>
       <button type="button" id="pdef">Trở về mặc định</button>
-      <p class="hint">Sửa số rồi bấm “Chạy thử” để so sánh. Phần chốt lời và dừng lỗ giữ nguyên.</p></details>
+      <p class="hint">Sửa số rồi bấm Chạy thử để so. Phần chốt lời và cắt lỗ giữ nguyên. Sửa đến khi kết quả cũ thật đẹp thì thường không còn đúng cho sau này, nên thử lại với mã và thời gian khác.</p></details>
     </details>
     <p id="modehint" class="modehint"></p>
-    <div class="act"><button id="run" class="primary">Chạy thử</button><p class="hint">Đã tính phí 0,15% mỗi lần mua, bán và thuế 0,1% khi bán. Trượt giá đang để 0: ngoài đời mua thường cao hơn, bán thường thấp hơn một chút, nên thử thêm 0,5% ở Tuỳ chọn thêm.</p></div>
+    <div class="act"><button id="run" class="primary">Chạy thử</button><p class="hint" id="cost"></p></div>
   </div>
-  <p class="srcline">Nguồn dữ liệu: <b id="srcname">CafeF</b><span id="srcdate"></span> · <a href="#du-lieu">đổi nguồn</a> <button type="button" id="auto" hidden>Dùng lại giá tự động</button></p>
-  <p id="msg" role="status">Đang tải dữ liệu…</p>
+  <p class="srcline">Giá: <b id="srcname">CafeF</b><span id="srcdate"></span>. <a href="#du-lieu">Dùng file giá riêng</a> <button type="button" id="auto" hidden>Dùng lại giá tự động</button></p>
+  <p id="msg" role="status">Đang tải giá…</p>
   <div id="out" hidden>
     <div id="verdict" class="card"></div>
-    <details class="card more" id="notes" hidden><summary>Lưu ý về dữ liệu <span id="noten"></span></summary><ul class="gloss" id="notel"></ul></details>
+    <details class="card more" id="notes" hidden><summary>Lưu ý về giá <span id="noten"></span></summary><ul class="gloss" id="notel"></ul></details>
     <div id="kpi" class="kpis"></div>
-    <details class="card more" id="morekpi"><summary>Các số này nghĩa là gì? Xem thêm chỉ số</summary>
+    <details class="card more" id="morekpi"><summary>Chỉ số khác và cách hiểu</summary>
       <ul class="gloss">
-        <li><b>Lãi kép mỗi năm:</b> mức lãi đều nhau mỗi năm, lãi năm trước nhập vào vốn năm sau, để từ vốn đầu ra vốn cuối. Số này so được với lãi gửi ngân hàng.</li>
-        <li><b>Sụt giảm lớn nhất:</b> lúc tệ nhất, tài sản thấp hơn đỉnh trước đó bao nhiêu. Số này càng gần 0 thì càng dễ chịu.</li>
-        <li><b>Tỷ lệ lệnh thắng:</b> trong 100 lệnh có bao nhiêu lệnh lãi. Thắng dưới một nửa vẫn có thể lãi, nếu lệnh thắng lãi nhiều hơn lệnh thua lỗ.</li>
-        <li><b>R:</b> số tiền chấp nhận mất ở một lệnh. Lãi 3R là lãi gấp 3 lần số đó.</li>
-        <li><b>VNINDEX:</b> chỉ số chung của sàn TP.HCM, dùng để so xem có hơn thị trường không.</li>
+        <li><b>Lãi bình quân mỗi năm:</b> nếu năm nào cũng lãi đều chừng này, lãi nhập vốn, thì từ vốn đầu ra đúng vốn cuối. So được với lãi gửi ngân hàng.</li>
+        <li><b>Sụt giảm lớn nhất:</b> lúc tệ nhất, tài sản thấp hơn đỉnh trước đó bao nhiêu.</li>
+        <li><b>Tỷ lệ lệnh lãi:</b> số lệnh có lãi trên tổng số lệnh, tính cả lệnh đang giữ. Dưới một nửa vẫn có thể lãi, nếu lệnh lãi được nhiều hơn lệnh lỗ mất.</li>
+        <li><b>R:</b> số tiền dự tính mất nếu lệnh bị cắt lỗ. Lãi 3R là lãi gấp 3 lần số đó. Lỗ có thể quá 1R khi cổ phiếu chưa về hoặc giá nằm sàn không bán được.</li>
+        <li><b>Tiền mặt:</b> phần chưa mua cổ phiếu tính là không có lãi.</li>
       </ul>
       <div id="kpi2" class="kpis"></div></details>
     <div class="jump" aria-label="Xem nhanh"><button type="button" data-go="eq">Đường vốn</button><button type="button" data-go="years">Từng năm</button><button type="button" data-go="px">Biểu đồ giá</button><button type="button" data-go="trades">Danh sách lệnh</button></div>
-    <div class="card"><h2>Đường vốn so với VNINDEX</h2><p class="legend"><i style="--c:var(--jade)"></i><span id="eqname">Danh mục robot</span> <i style="--c:var(--gold)"></i>VNINDEX mua và nắm giữ</p><div id="eqv" class="read"></div><canvas id="eq" height="300" role="img"></canvas></div>
-    <div class="card" id="holdcard" hidden><h2 id="holdtitle"></h2><p class="hint">Cùng một số vốn: một bên giao dịch theo robot, một bên mua ở phiên đầu tiên rồi giữ đến cuối. Cả hai bên đều tính phí mua; cổ phiếu còn giữ ở ngày cuối chưa trừ phí và thuế bán.</p><p class="legend"><i style="--c:var(--jade)"></i><span id="hn1"></span> <i style="--c:#2f80c9"></i><span id="hn2"></span></p><div class="seg" id="hscale" role="group" aria-label="Thang đo"><button type="button" data-s="2" aria-pressed="true">Hai thang riêng</button><button type="button" data-s="1" aria-pressed="false">Cùng một thang</button></div><div id="hv" class="read"></div><canvas id="hc" height="380" role="img"></canvas><p id="hnote" class="hint">Hai đường đang dùng hai thang số khác nhau: dễ xem nhịp lên xuống, nhưng không so được độ cao thấp hay mức biến động mạnh yếu. Muốn so đúng tỷ lệ, hãy chọn “Cùng một thang”.</p><p id="hsum" class="modehint"></p><div class="scroll"><table id="ht"></table></div></div>
-    <details class="card more" id="solocard"><summary>Lãi/lỗ khi giao dịch riêng từng mã</summary><p class="hint">Mỗi mã được robot giao dịch độc lập, có số vốn riêng bằng vốn ban đầu và mua hết số tiền đang có khi có tín hiệu. Đường cả danh mục chia tiền theo mức rủi ro mỗi lệnh nên không so ngang hàng và không bằng tổng các mã. Đoạn đi ngang là lúc giữ tiền mặt. Bấm vào tên mã để ẩn hoặc hiện.</p><p class="legend" id="pflg"></p><div id="pfv" class="read"></div><canvas id="pf" height="340" role="img"></canvas><div class="scroll"><table id="pft"></table></div></details>
-    <details class="card more" id="rndcard"><summary>So với chọn mã ngẫu nhiên</summary><p class="hint">Danh mục của bạn hay là do chiến lược, hay do chọn đúng mã? Bấm nút để robot chạy 100 danh mục chọn bừa trong các mã có sẵn, cùng số mã và cùng cài đặt. Các mã có sẵn vốn đã là những mã lớn của hiện tại, nên kết quả này vẫn đẹp hơn chọn bừa thật.</p><button type="button" id="rnd">Thử 100 danh mục ngẫu nhiên</button><p id="rndout" class="modehint" role="status"></p></details>
+    <div class="card"><h2 id="eqtitle">Đường vốn so với VNINDEX</h2><p class="legend"><span><i style="--c:var(--jade)"></i><span id="eqname">Danh mục</span></span> <span id="eqix"><i style="--c:var(--gold)"></i>VNINDEX</span></p><div id="eqv" class="read"></div><canvas id="eq" height="300" role="img"></canvas></div>
+    <div class="card" id="holdcard" hidden><h2 id="holdtitle"></h2><p class="hint">Cùng số vốn, một bên theo robot, một bên mua ở phiên đầu rồi giữ đến cuối. Cả hai đều tính phí mua; cổ phiếu còn giữ ở ngày cuối chưa trừ phí và thuế bán.</p><p class="legend"><span><i style="--c:var(--jade)"></i><span id="hn1"></span></span> <span><i style="--c:#2f80c9"></i><span id="hn2"></span></span></p><div class="seg" id="hscale" role="group" aria-label="Thang đo"><button type="button" data-s="1" aria-pressed="true">Cùng một thang</button><button type="button" data-s="2" aria-pressed="false">Hai thang riêng</button></div><div id="hv" class="read"></div><canvas id="hc" height="380" role="img"></canvas><p id="hnote" class="hint"></p><p id="hsum" class="modehint"></p><div class="scroll"><table id="ht"></table></div></div>
+    <details class="card more" id="solocard"><summary>Chạy riêng từng mã</summary><p class="hint">Mỗi mã chạy riêng với đủ số vốn ban đầu, <span id="solonote">có tín hiệu thì mua hết tiền đang có</span>, lãi tính từ ngày mã có giá. Danh mục chia vốn theo rủi ro nên không bằng tổng các mã này. Số ở đây cũng khác mục Một mã, vì ở đó mỗi lệnh một số tiền cố định và luôn coi như đủ tiền. Đoạn đi ngang là lúc giữ tiền mặt. Bấm tên mã để ẩn hoặc hiện.</p><p class="legend" id="pflg"></p><div id="pfv" class="read"></div><canvas id="pf" height="340" role="img"></canvas><div class="scroll"><table id="pft"></table></div></details>
+    <details class="card more" id="rndcard"><summary>So với chọn mã ngẫu nhiên</summary><p class="hint">Kết quả tốt do chiến lược hay do chọn đúng mã? Robot chạy 100 danh mục chọn bừa từ các mã trong danh mục mẫu, cùng số mã (tối đa 10) và cùng cài đặt. Đó đều là mã lớn hiện nay nên kết quả vẫn đẹp hơn chọn bừa cả sàn.</p><button type="button" id="rnd">Thử 100 danh mục ngẫu nhiên</button><p id="rndout" class="modehint" role="status"></p></details>
     <div class="two">
       <details class="card more"><summary>Lợi nhuận từng năm</summary><div class="scroll"><table id="years"></table></div></details>
-      <details class="card more" id="bycard"><summary>Đóng góp từng mã</summary><p class="hint">Bấm vào một mã để xem biểu đồ giá.</p><div class="scroll"><table id="bytk"></table></div></details>
+      <details class="card more" id="bycard"><summary>Đóng góp từng mã</summary><p class="hint">Bấm một mã để xem biểu đồ giá.</p><div class="scroll"><table id="bytk"></table></div></details>
     </div>
-    <details class="card more"><summary>Biểu đồ giá và điểm mua</summary>
+    <details class="card more"><summary>Biểu đồ giá và điểm mua bán</summary>
       <div class="bar"><select id="ctk" aria-label="Mã"></select><button id="zi">Phóng to</button><button id="zo">Thu nhỏ</button><button id="za">Toàn bộ</button></div>
       <div id="ohlc" class="read"></div><canvas id="px" height="420" role="img"></canvas>
-      <p class="legend"><i style="--c:#2f80c9"></i>EMA 34 <i style="--c:#e07b00"></i>EMA 89 <i style="--c:#7b4fa0"></i>EMA 200 <b class="m1">▲</b> mua EMA 34 <b class="m2">▲</b> mua EMA 89 <b class="m3">▲</b> mua EMA 200 <b class="m5">▲</b> mua mây Kumo <b class="m4">▼</b> bán (số % là phần đã bán trên số cổ phiếu của lệnh mua đó)</p></details>
-    <details class="card more"><summary>Danh sách lệnh</summary><div class="bar"><button id="copy">Sao chép bảng</button></div><div class="scroll tall"><table id="trades"></table></div></details>
+      <p class="legend"><span><i style="--c:#2f80c9"></i>EMA 34</span> <span><i style="--c:#e07b00"></i>EMA 89</span> <span><i style="--c:#7b4fa0"></i>EMA 200</span> <span><b class="m1">▲</b> mua EMA 34</span> <span><b class="m2">▲</b> mua EMA 89</span> <span><b class="m3">▲</b> mua EMA 200</span> <span><b class="m5">▲</b> mua mây Kumo</span> <span><b class="m4">▼</b> bán (% số cổ phiếu của lệnh)</span></p></details>
+    <details class="card more"><summary>Danh sách lệnh</summary><p class="hint">Giá tính bằng nghìn đồng, đã chỉnh theo cổ tức và chia tách nên giá cũ thấp hơn bảng điện hôm đó. Lệnh đang giữ tính theo giá phiên cuối.</p><div class="bar"><button id="copy">Sao chép bảng</button></div><div class="scroll tall"><table id="trades"></table></div></details>
     <div class="card" id="ci"><details class="more"><summary>Máy tính lãi kép</summary>
       <div class="advrow form">
         <label class="f">Vốn ban đầu (tỷ đồng)<input id="ciA" type="number" min="0" step="0.1"></label>
@@ -101,37 +100,37 @@
       </div>
       <p id="cisum" class="modehint"></p>
       <div class="scroll tall"><table id="cit"></table></div>
-      <p class="hint">Ô lãi mỗi năm được điền sẵn bằng lãi kép (CAGR) của lần chạy vừa rồi, bạn có thể sửa. Đây là phép tính giả định mức lãi đều nhau mỗi năm; thực tế có năm lãi, năm lỗ, và kết quả quá khứ không bảo đảm cho tương lai.</p></details></div>
-    <p class="hint">Kết quả là mô phỏng trên dữ liệu quá khứ, không phải khuyến nghị đầu tư. Trượt giá và giới hạn thanh khoản chỉ tính khi bạn nhập ở Tuỳ chọn thêm. Giá cổ phiếu đã điều chỉnh cổ tức còn VNINDEX thì không. Chọn mã khi đã biết diễn biến quá khứ sẽ làm kết quả đẹp hơn thực tế.</p>
+      <p class="hint">Lãi mỗi năm lấy sẵn từ lần chạy vừa rồi, là mức của quá khứ. Sau này có thể thấp hơn nhiều, nên thử cả mức thấp hơn. Phép tính coi như năm nào cũng lãi đều, còn thực tế có năm lãi, năm lỗ.</p></details></div>
+    <p class="hint">Kết quả tính trên giá cũ, chưa phải giao dịch bằng tiền thật và không phải khuyến nghị đầu tư. Làm theo có thể thua nhiều lệnh liền, nhiều mã cùng giảm một lúc. Chọn mã khi đã biết giá sau đó thì kết quả đẹp hơn thực tế.</p>
   </div>
 </section>
 
 <section id="v-mua-gom" hidden>
-  <div class="phead"><h1>Mua gom tích sản</h1><p>Mua đều đặn mỗi kỳ với cùng một số tiền và xem khoản đầu tư lớn lên ra sao.</p></div>
+  <div class="phead"><h1>Mua gom tích sản</h1><p>Mỗi kỳ bỏ ra cùng một số tiền để mua thì đến nay được bao nhiêu.</p></div>
   <div class="card form">
-    <h2 class="stp"><i>1</i>Chọn cổ phiếu</h2>
-    <div class="f grow"><label for="dtk">Cổ phiếu mua gom (gõ mã rồi nhấn Enter để thêm, có thể thêm nhiều mã)</label><div class="chips"><input id="dtk" list="tklist" autocomplete="off" placeholder="Thêm mã…"></div><div class="dwrap"><div id="dlist"></div><div id="dpie" class="dpie" hidden><div class="seg" id="dpmode" role="group" aria-label="Cơ cấu tính theo"><button type="button" data-m="value" aria-pressed="true">Theo giá trị cuối kỳ</button><button type="button" data-m="paid" aria-pressed="false">Theo vốn góp</button></div><div class="dpbody"><div id="ddonut" class="donut" role="img" aria-label="Cơ cấu danh mục"></div><ul id="dshare"></ul></div></div></div></div>
-    <h2 class="stp"><i>2</i>Thiết lập</h2>
-    <label class="f">Số tiền chung mỗi mã (triệu đồng)<input id="damt" type="number" min="0.1" step="0.5" value="1"></label>
+    <h2 class="stp"><i>1</i>Cổ phiếu</h2>
+    <div class="f grow"><label for="dtk">Gõ từng mã rồi nhấn Enter</label><div class="chips"><input id="dtk" list="tklist" autocomplete="off" placeholder="Thêm mã…"></div><div class="dwrap"><div id="dlist"></div><div id="dpie" class="dpie" hidden><div class="seg" id="dpmode" role="group" aria-label="Cơ cấu tính theo"><button type="button" data-m="value" aria-pressed="true">Theo giá trị cuối kỳ</button><button type="button" data-m="paid" aria-pressed="false">Theo vốn góp</button></div><div class="dpbody"><div id="ddonut" class="donut" role="img" aria-label="Cơ cấu danh mục"></div><ul id="dshare"></ul></div></div></div></div>
+    <h2 class="stp"><i>2</i>Số tiền và thời gian</h2>
+    <label class="f">Mỗi kỳ mua, cho từng mã (triệu đồng)<input id="damt" type="number" min="0.1" step="0.5" value="1"></label>
     <label class="f">Kỳ mua<select id="dfreq"><option value="week">Hàng tuần</option><option value="month">Hàng tháng</option></select></label>
-    <label class="f">Ngày bắt đầu chung<input id="dstart" type="date" value="2012-04-01"></label>
-    <p class="modehint">Đến phiên đầu mỗi kỳ, mua thêm cổ phiếu với cùng một số tiền, không quan tâm giá. Mua lô lẻ ở giá mở cửa, vốn không giới hạn, không bán.</p>
-    <details class="adv" id="dopts"><summary>Tuỳ chọn thêm <span>ngày kết thúc, phí mua, ngừng mua vẫn giữ</span></summary><div class="advrow">
-    <label class="f">Ngày kết thúc chung (trống = đến nay)<input id="dend" type="date"></label>
+    <label class="f">Từ ngày<input id="dstart" type="date" value="2012-04-01"></label>
+    <p class="modehint">Mua ở giá mở cửa phiên đầu mỗi kỳ, giá nào cũng mua, tính cả lô lẻ, không bán.</p>
+    <details class="adv" id="dopts"><summary>Tuỳ chọn thêm <span>(ngày kết thúc, phí mua)</span></summary><div class="advrow">
+    <label class="f">Đến ngày<input id="dend" type="date"></label>
     <label class="f">Phí mua (%)<input id="dfee" type="number" min="0" step="0.05" value="0.15"></label>
-    <label class="dchk"><input type="checkbox" id="dhold"> Ngừng mua rồi vẫn giữ, tính giá trị đến phiên mới nhất</label>
+    <label class="dchk"><input type="checkbox" id="dhold"> Ngừng mua thì vẫn giữ, tính giá trị đến phiên mới nhất</label>
     </div></details>
-    <details class="adv"><summary>Cách tính</summary><p class="hint">Mỗi mã có số tiền và ngày mua riêng, nên thêm mã là thêm vốn. Đổi số tiền chung hoặc ngày chung sẽ đặt lại cho mọi mã. Nếu không đánh dấu ô giữ, giá trị được tính đến ngày kết thúc muộn nhất trong các mã. Tiền lẻ không đủ mua một cổ phiếu được để dành cho kỳ sau.</p></details>
+    <details class="adv"><summary>Cách tính</summary><p class="hint">Mỗi mã góp một khoản riêng nên thêm mã là thêm vốn. Đổi số tiền hoặc ngày ở trên thì mọi mã đổi theo. Để trống “Đến ngày” là tính đến nay. Không chọn ô giữ thì giá trị tính đến ngày kết thúc muộn nhất trong các mã. Tiền lẻ chưa đủ mua một cổ phiếu để dành sang kỳ sau.</p></details>
     <div class="act"><button id="drun" class="primary">Tính kết quả</button></div>
   </div>
-  <p class="srcline">Nguồn dữ liệu: <b id="dsrcname">CafeF</b><span id="dsrcdate"></span> · <a href="#du-lieu">đổi nguồn</a> <button type="button" id="dauto" hidden>Dùng lại giá tự động</button></p>
+  <p class="srcline">Giá: <b id="dsrcname">CafeF</b><span id="dsrcdate"></span>. <a href="#du-lieu">Dùng file giá riêng</a> <button type="button" id="dauto" hidden>Dùng lại giá tự động</button></p>
   <p id="dmsg" role="status" style="white-space:pre-line"></p>
   <div id="dout" hidden>
     <div id="dkpi" class="kpis"></div>
-    <div class="card"><h2>Giá trị khoản đầu tư so với vốn đã góp</h2><p class="legend"><i style="--c:var(--jade)"></i>Giá trị khoản đầu tư <i style="--c:var(--earth)"></i>Vốn đã góp <span id="dleg"><i style="--c:var(--gold)"></i>Nếu mua theo VNINDEX</span></p><div id="dv" class="read"></div><canvas id="dc" height="300" role="img"></canvas><p id="dsum" class="modehint"></p></div>
+    <div class="card"><h2>Giá trị so với vốn đã góp</h2><p class="legend"><span><i style="--c:var(--jade)"></i>Giá trị</span> <span><i style="--c:var(--earth)"></i>Vốn đã góp</span> <span id="dleg"><i style="--c:var(--gold)"></i>Nếu mua theo VNINDEX</span></p><div id="dv" class="read"></div><canvas id="dc" height="300" role="img"></canvas><p id="dsum" class="modehint"></p></div>
     <div class="card"><h2>Theo từng mã</h2><div class="scroll"><table id="dcodes"></table></div></div>
     <div class="card"><h2>Theo từng năm</h2><div class="scroll"><table id="dyears"></table></div></div>
-    <p class="hint">“Lãi kép mỗi năm” tính theo từng khoản tiền góp và thời gian nó nằm trong cổ phiếu. Giá đã điều chỉnh cổ tức, nên coi như cổ tức được mua lại; số cổ phiếu và giá vốn vì vậy khác thực tế, và phần hơn VNINDEX (không gồm cổ tức) cao hơn thực. Chưa tính thuế khi bán. Đây là mô phỏng trên quá khứ, không phải khuyến nghị đầu tư.</p>
+    <p class="hint">Chọn mã khi đã biết giá sau đó thì kết quả đẹp hơn thực tế, nên thử cả mã từng giảm sâu. Lãi bình quân mỗi năm tính theo từng lần góp và thời gian đã giữ. Giá tính bằng nghìn đồng, đã điều chỉnh cổ tức, coi như nhận cổ tức rồi mua thêm, nên số cổ phiếu và giá vốn khác thực tế. Chưa tính phí và thuế khi bán. Đây là mô phỏng trên giá quá khứ, không phải khuyến nghị đầu tư.</p>
   </div>
 </section>
 
@@ -139,30 +138,31 @@
   <div class="hero">
     <p class="eyebrow">GCAP Research · Chiến lược đầu tư cổ phiếu Việt Nam</p>
     <h1>Đầu tư có kỷ luật.<br><em>Tích sản bền vững.</em></h1>
-    <p>Hai chiến lược, hai mục tiêu: giao dịch theo xu hướng để tận dụng các nhịp tăng, và mua gom định kỳ để tích luỹ tài sản dài hạn. Mọi quyết định đều dựa trên nguyên tắc định trước.</p>
+    <p>Giao dịch theo xu hướng để đi cùng các nhịp tăng, và mua gom định kỳ để tích luỹ dài hạn. Mua bán theo quy tắc đặt sẵn.</p>
     <svg viewBox="0 0 400 140" aria-hidden="true"><path class="g" d="M0 128 C70 122 90 96 140 100 S230 92 270 62 S350 40 400 14"/><path class="l" d="M0 120 L30 104 52 118 88 84 112 101 150 76 176 96 214 80 240 90 268 46 292 66 326 30 350 48 400 6"/></svg>
   </div>
-  <div class="pick"><h2>Chọn chiến lược bạn muốn tìm hiểu</h2><p>Bấm vào một trong hai ô bên dưới</p></div>
+  <div class="pick"><h2>Hai chiến lược</h2></div>
   <div class="strats" role="group" aria-label="Chiến lược">
-    <button type="button" data-s="trade" aria-expanded="false" aria-controls="s-trade"><i>01</i><b>Trading theo xu hướng</b><span>Mua khi xu hướng tăng đã rõ, cắt lỗ và chốt lời theo quy tắc.</span><u>Chiến lược 01</u><em></em></button>
-    <button type="button" data-s="dca" aria-expanded="false" aria-controls="s-dca"><i>02</i><b>Mua gom tích sản</b><span>Mua đều đặn cổ phiếu chất lượng, không đoán đỉnh đáy.</span><u>Đầu tư dài hạn</u><em></em></button>
+    <button type="button" data-s="trade" aria-expanded="false" aria-controls="s-trade"><i>01</i><b>Giao dịch theo xu hướng</b><span>Mua khi xu hướng tăng đã rõ, cắt lỗ và chốt lời theo quy tắc.</span><em></em></button>
+    <button type="button" data-s="dca" aria-expanded="false" aria-controls="s-dca"><i>02</i><b>Mua gom tích sản</b><span>Mua đều cổ phiếu tốt để giữ dài hạn, không đoán đỉnh đáy.</span><em></em></button>
   </div>
 
   <div id="s-trade" class="card panel" hidden>
-    <h2>Chiến lược 01 · Trading theo xu hướng</h2>
+    <h2>Giao dịch theo xu hướng</h2>
     <div id="botbody">
-    <p class="lead">Chúng tôi không đoán đáy. Robot chỉ tìm điểm mua khi cổ phiếu đã ở trong xu hướng tăng, chờ giá điều chỉnh về vùng hỗ trợ rồi mới giải ngân.</p>
+    <p class="lead">Không đoán đáy. Robot chỉ mua cổ phiếu đang trong xu hướng tăng, khi giá điều chỉnh về vùng hỗ trợ.</p>
     <ol class="steps">
       <li><b>Chọn xu hướng</b><span>Giá nằm trên EMA 34, 89, 200 và mây Kumo, đã tăng cách EMA 34 ít nhất 10% (ngân hàng trên HOSE: 7%, quỹ ETF: 5%).</span></li>
       <li><b>Chờ điểm mua</b><span>Mua khi giá lùi về EMA 34; khi EMA 34 và 89 cách xa hơn 10% (ngân hàng trên HOSE: 7%) thì chờ về EMA 89; điều chỉnh sâu thì xét EMA 200. Ngoài ra mua khi giá chạm mây Kumo đủ dày nằm dưới các đường EMA.</span></li>
-      <li><b>Định trước dừng lỗ</b><span>Mỗi lệnh có giá cắt lỗ ngay từ khi mua, giá chạm tới là bán, không chờ đóng cửa. Với danh mục, rủi ro mặc định 1,5% tổng tài sản cho mỗi lệnh.</span></li>
+      <li><b>Đặt sẵn giá cắt lỗ</b><span>Lệnh nào cũng có giá cắt lỗ ngay khi mua, giá chạm tới là bán. Danh mục tính số cổ phiếu sao cho bị cắt lỗ thì mất khoảng 1,5% tài sản. Cổ phiếu chưa về hoặc giá nằm sàn thì chưa bán được, có lúc lỗ gấp vài lần mức đó.</span></li>
       <li><b>Chốt lời từng phần</b><span>Bán 10% khi lãi bằng mức rủi ro, thêm 20% khi tăng 30% và 20% khi tăng 50%.</span></li>
       <li><b>Giữ phần còn lại</b><span>50% còn lại đi theo xu hướng, bán khi giá đóng cửa dưới EMA 89 quá 4% trong lúc đang lãi.</span></li>
     </ol>
-    <h3>Bạn muốn xem kết quả theo cách nào?</h3>
+    <h3>Xem kết quả chạy thử</h3>
+    <p>Kết quả tuỳ mã và thời gian. Nhiều mã, nhiều danh mục chạy theo cách này lãi ít hơn VNINDEX hoặc ít hơn mua rồi giữ, nên xem kết quả trước khi làm theo.</p>
     <div class="pickbot gobt">
-      <button type="button" data-c="1"><b>Có lãi kép →</b><span>Lãi được đem đầu tư tiếp, lệnh sau lớn dần theo tài sản.</span></button>
-      <button type="button" data-c="0"><b>Không lãi kép →</b><span>Rủi ro mỗi lệnh cố định theo vốn gốc, được nhồi thêm lệnh khi còn tiền, lãi để riêng.</span></button>
+      <button type="button" data-c="1"><b>Có lãi kép</b><span>Lãi đem đầu tư tiếp, lệnh sau lớn dần theo tài sản.</span></button>
+      <button type="button" data-c="0"><b>Không lãi kép</b><span>Rủi ro mỗi lệnh cố định theo vốn gốc, còn tiền thì nhồi thêm lệnh, lãi để riêng.</span></button>
     </div>
     <details class="adv"><summary>Xem đầy đủ quy tắc</summary><div id="fullrules" class="rules"></div></details>
     </div>
@@ -170,54 +170,44 @@
 
   <div id="s-dca" class="card panel" hidden>
     <h2>Mua gom tích sản</h2>
-    <p class="lead">Đến kỳ (hàng tuần hoặc hàng tháng), nhà đầu tư mua thêm cổ phiếu với một số tiền cố định, không quan tâm giá. Giá thấp mua được nhiều cổ phiếu, giá cao mua được ít, nhờ đó giá vốn được trung bình hoá theo thời gian.</p>
-    <h3>Nguyên tắc chọn cổ phiếu mua gom của GCAP</h3>
+    <p class="lead">Mỗi tuần hoặc mỗi tháng mua thêm cổ phiếu với một số tiền cố định, giá nào cũng mua. Giá thấp mua được nhiều, giá cao mua được ít, nên giá vốn được bình quân dần theo thời gian.</p>
+    <h3>GCAP chọn cổ phiếu mua gom thế nào</h3>
     <ul class="tiles">
-      <li><b>Ngân hàng hàng đầu</b><span>Ưu tiên các ngân hàng dẫn đầu ngành.</span></li>
-      <li><b>Doanh nghiệp có giá trị</b><span>Nền tảng kinh doanh tốt, đáng để nắm giữ lâu dài.</span></li>
-      <li><b>Có dòng tiền</b><span>Hoạt động kinh doanh tạo ra tiền thực.</span></li>
-      <li><b>Ít tính chu kỳ</b><span>Hạn chế doanh nghiệp có lợi nhuận lên xuống mạnh theo chu kỳ.</span></li>
+      <li><b>Ngân hàng hàng đầu</b><span>Ưu tiên ngân hàng dẫn đầu ngành.</span></li>
+      <li><b>Doanh nghiệp tốt</b><span>Kinh doanh bền, đáng giữ lâu dài.</span></li>
+      <li><b>Có dòng tiền</b><span>Làm ăn ra tiền thật.</span></li>
+      <li><b>Ít tính chu kỳ</b><span>Tránh doanh nghiệp có lợi nhuận lên xuống mạnh.</span></li>
     </ul>
     <h3>Phù hợp với ai</h3>
-    <p>Nhà đầu tư có thu nhập đều, mục tiêu nhiều năm và không có thời gian theo dõi bảng giá. Lưu ý: chiến lược này không có dừng lỗ, giá trị khoản đầu tư có thể thấp hơn vốn góp trong thời gian dài, nên cần theo dõi chất lượng doanh nghiệp.</p>
-    <div class="bar"><a class="btn primary" href="#mua-gom">Tính thử kết quả mua gom</a></div>
+    <p>Người có thu nhập đều, đầu tư nhiều năm và không có thời gian xem bảng giá. Cách này không có cắt lỗ, giá trị có thể thấp hơn vốn góp trong thời gian dài, nên vẫn phải theo dõi doanh nghiệp.</p>
+    <div class="bar"><a class="btn primary" href="#mua-gom">Tính thử mua gom</a></div>
   </div>
 
-  <div class="values">
-    <div><b>Kỷ luật</b><span>Quy tắc mua bán được viết rõ trước khi giải ngân.</span></div>
-    <div><b>Quản trị rủi ro</b><span>Biết trước mức có thể mất. Chạy theo danh mục thì không vay ký quỹ; phần Một mã giả định luôn đủ tiền cho mọi tín hiệu.</span></div>
-    <div><b>Kiểm chứng được</b><span>Chiến lược được chạy thử trên dữ liệu quá khứ để bạn tự đánh giá.</span></div>
-  </div>
-  <p class="hint">Nội dung nhằm giới thiệu phương pháp, không phải khuyến nghị mua bán cổ phiếu. Kết quả trong quá khứ không bảo đảm cho tương lai.</p>
+  <p class="note">Chạy theo danh mục thì không vay ký quỹ. Phần Một mã giả định luôn đủ tiền cho mọi tín hiệu.</p>
+  <p class="hint">Trang giới thiệu phương pháp, không phải khuyến nghị mua bán cổ phiếu. Kết quả trong quá khứ không bảo đảm cho tương lai. Nếu làm theo, chỉ dùng tiền chưa cần đến trong nhiều năm và đừng vay để mua.</p>
 </section>
 
 <section id="v-du-lieu" hidden>
-  <div class="phead"><h1>Dữ liệu</h1><p>Trang đã có sẵn giá, bạn không cần làm gì ở đây. Phần dưới dành cho ai muốn dùng file giá riêng.</p></div>
-  <div class="card"><h2>Nguồn dữ liệu đang dùng</h2>
-    <div class="modes" id="src" hidden role="group" aria-label="Nguồn dữ liệu">
-      <button type="button" data-src="cafef" aria-pressed="true"><b>CafeF</b><span>Giá tự động cuối ngày, hoặc file bạn tải lên.</span></button>
-      <button type="button" data-src="fiin" aria-pressed="false"><b>Fiin</b><span>Lấy thẳng từ FiinGroup. Chỉ chạy trên claude.ai, với tài khoản đã kết nối Fiin.</span></button>
-    </div>
+  <div class="phead"><h1>Dữ liệu</h1><p>Giá đã có sẵn. Phần dưới chỉ cần khi bạn muốn dùng file giá riêng.</p></div>
+  <div class="card"><h2>Giá đang dùng</h2>
     <p id="srcstat" role="status"></p>
     <p id="dstat" role="status"></p>
-    <button id="reset" hidden>Xoá file đã tải, dùng lại giá tự động</button>
-    <button type="button" id="refiin" hidden>Lấy lại dữ liệu mới từ Fiin</button></div>
-  <details class="card more"><summary>Dùng file giá của bạn (CSV hoặc Excel)</summary>
-    <p>Chọn file CSV hoặc Excel của CafeF (cổ phiếu và VNINDEX, có thể chọn nhiều file). Dòng đầu cần các cột: Ticker, Date (hoặc DTYYYYMMDD), Open, High, Low, Close, Volume. File được đọc ngay trên máy của bạn và lưu trong trình duyệt này. Khi đang dùng file riêng, trang không tự cập nhật giá cho đến khi bạn bấm “Dùng lại giá tự động”.</p>
+    <button id="reset" hidden>Bỏ file này, dùng lại giá tự động</button></div>
+  <details class="card more"><summary>Dùng file giá riêng (CSV hoặc Excel)</summary>
+    <p>Dùng được file tải từ CafeF, chọn nhiều file cùng lúc được, nhớ có cả VNINDEX. Dòng đầu cần các cột Ticker, Date (hoặc DTYYYYMMDD), Open, High, Low, Close, Volume. File chỉ nằm trong trình duyệt của bạn, không gửi đi đâu. Giá trong file không tự cập nhật.</p>
     <label class="drop" id="drop">Kéo file vào đây hoặc bấm để chọn<input id="files" type="file" multiple accept=".csv,.txt,.xlsx,.xls"></label>
     </details>
-  <div class="card"><details class="more"><summary>Điều chỉnh dữ liệu lỗi (nâng cao)</summary>
-    <p>Chỉ áp dụng cho nguồn CafeF. Mỗi dòng: mã, ngày, hệ số giá (hoặc chữ “bỏ”), và “lọc râu” nếu cần. Quy tắc áp dụng cho các phiên trước ngày đó. Hệ số lớn hơn biên độ một phiên chỉ được nhân khi giá ngày đó còn nhảy, nên file đã chỉnh sẵn không bị chỉnh hai lần. Mã thiếu dữ liệu quá 90 ngày liền thì chỉ dùng đoạn sau chỗ thiếu.</p>
+  <div class="card"><details class="more"><summary>Sửa giá lỗi (nâng cao)</summary>
+    <p>Mỗi dòng gồm mã, ngày, hệ số nhân cho giá trước ngày đó (ghi “bỏ” để bỏ hẳn đoạn giá trước đó). Thêm “lọc râu” để cắt giá cao nhất, thấp nhất lệch bất thường. Giá đã được chỉnh sẵn thì trang không nhân lần nữa. Mã đứt giá quá 90 ngày chỉ dùng đoạn sau.</p>
     <textarea id="fix" rows="4" spellcheck="false" aria-label="Quy tắc điều chỉnh"></textarea></details></div>
 </section>
 </main>
 <footer class="wrap">GCAPQuant · GCAP Research</footer>
-<script src="robots/ema-kumo-may.js?v=3112b"></script>
-
-<script src="js/core.js?v=3112b"></script>
-<script src="js/fiin.js?v=3112b"></script>
-<script src="js/dca.js?v=3112b"></script>
-<script src="js/ui.js?v=3112b"></script>
-<script src="js/home.js?v=3112b"></script>
+<script src="robots/ema-kumo-may.js?v=3112d"></script>
+<script src="js/core.js?v=3112d"></script>
+<script src="js/dca.js?v=3112d"></script>
+<script src="js/ui.js?v=3112d"></script>
+<script src="js/home.js?v=3112d"></script>
+<script>if((window.Core||{}).V!=='3112d')document.getElementById('msg').textContent='Trang đang được cập nhật. Đợi vài phút rồi tải lại.'</script>
 </body>
 </html>

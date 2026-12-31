@@ -16,14 +16,14 @@ CÁC BƯỚC
 5. Vào tab Actions > Cập nhật giá > Run workflow > Run workflow. Chờ hiện dấu xanh.
    (Lần chạy đầu ngay sau bước 3 có thể báo đỏ vì lúc đó chưa làm bước 4, bỏ qua.)
 6. Mở trang: https://TEN-TAI-KHOAN.github.io/gcapquant/
-   Dòng "Nguồn dữ liệu: CafeF" phải ghi ngày của phiên gần nhất.
+   Ở mục Chạy thử, dòng "Giá: CafeF" phải ghi ngày của phiên gần nhất.
 
 Dùng tên miền riêng: Settings > Pages > Custom domain, gõ tên miền rồi làm theo hướng dẫn trỏ DNS hiện ra ở đó.
 
 NÊN BIẾT
 - Máy tự kiểm tra 4 lần mỗi ngày giao dịch (khoảng 17:23, 19:53, 22:37 và 6:41 sáng hôm sau). GitHub có thể chạy trễ.
   Phiên nào lấy rồi thì các lần sau tự bỏ qua. Ngày nghỉ không có gì mới thì không làm gì.
-- Lấy lỗi hoặc file của CafeF thiếu thì trang giữ nguyên giá cũ và GitHub gửi mail báo cho chủ tài khoản.
+- Lấy lỗi, hoặc file của CafeF thiếu cả một sàn, thì trang giữ nguyên giá cũ và GitHub gửi mail báo cho chủ tài khoản.
   Vào tab Actions, bấm vào lần chạy báo đỏ để xem lý do bằng tiếng Việt.
 - Máy nào từng tải file giá lên trang thì vẫn thấy file đó. Vào mục Dữ liệu, bấm
   "Dùng lại giá tự động" một lần để nhận giá tự động.

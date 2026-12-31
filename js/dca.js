@@ -3,17 +3,17 @@ window.DCA=(function(){
 const $=id=>document.getElementById(id),C=window.Core;
 let res=null,codes=['FPT'],starts={},amts={},ends={},refused=''; /* refused: báo mã vừa bị từ chối */
 const fd=d=>String(d).replace(/(\d{4})(\d\d)(\d\d)/,'$3/$2/$1');
-const vn=(v,n)=>v.toLocaleString('vi-VN',{minimumFractionDigits:n,maximumFractionDigits:n});
-const money=v=>Math.abs(v)>=1e9?vn(v/1e9,2)+' tỷ':vn(v/1e6,1)+' triệu';
-const pc=(v,s)=>(s&&v>0?'+':'')+vn(v*100,1)+'%';
+const vn=(v,n)=>(Math.abs(v)*10**n<.5?0:v).toLocaleString('vi-VN',{minimumFractionDigits:n,maximumFractionDigits:n});
+const money=(v,s)=>(s&&v>0?'+':'')+(Math.abs(v)>=1e9?vn(v/1e9,2)+' tỷ':Math.abs(v)>=1e6||!v?vn(v/1e6,v?1:0)+' triệu':vn(Math.round(v/1e3)*1e3,0)+' đồng');
+const pc=(v,s)=>(s&&v>=.0005?'+':'')+vn(v*100,1)+'%';
 const cls=v=>v>=0?'up':'down';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 try{const v=JSON.parse(localStorage.getItem('gqd'))||{};for(const k of['damt','dfreq','dstart','dfee','dend'])if(v[k])$(k).value=v[k];$('dhold').checked=!!v.hold;$('dopts').open=!!(v.dend||v.hold||v.dfee&&v.dfee!=='0.15');if(v.ends)ends=v.ends;
-  const c=v.codes||(v.dtk&&v.dtk.toUpperCase().split(/[\s,;]+/).filter(Boolean));if(c&&c.length)codes=c;if(v.starts)starts=v.starts;if(v.amts)amts=v.amts}catch(e){}
+  const c=v.codes||(v.dtk&&v.dtk.toUpperCase().split(/[\s,;]+/).filter(Boolean));if(Array.isArray(c)&&c.length)codes=c.map(String);if(v.starts)starts=v.starts;if(v.amts)amts=v.amts}catch(e){}
 const day=s=>+String(s).replace(/-/g,'');
-function chips(){$('dlist').innerHTML=codes.map(t=>`<div class="drow"><b>${esc(t)}</b><details${starts[t]||ends[t]||amts[t]?' open':''}><summary>đặt ngày và số tiền riêng</summary><div><label>Mua từ ngày <input type="date" data-s="${esc(t)}" value="${esc(starts[t]||$('dstart').value)}"></label><label>đến <input type="date" data-e="${esc(t)}" value="${esc(ends[t]??$('dend').value)}"></label><label>Số tiền mỗi kỳ <input type="number" min="0.1" step="0.5" data-a="${esc(t)}" value="${esc(amts[t]||$('damt').value)}"> triệu</label></div></details><button type="button" data-t="${esc(t)}" aria-label="Bỏ mã ${esc(t)}">Bỏ</button></div>`).join('');window.VDATE&&VDATE()}
+function chips(){$('dlist').innerHTML=codes.map(t=>`<div class="drow"><b>${esc(t)}</b><details${starts[t]||ends[t]||amts[t]?' open':''}><summary>Ngày và số tiền riêng</summary><div><label>Mua từ ngày <input type="date" data-s="${esc(t)}" value="${esc(starts[t]||$('dstart').value)}"></label><label>đến <input type="date" data-e="${esc(t)}" value="${esc(ends[t]??$('dend').value)}"></label><label>Số tiền mỗi kỳ <input type="number" min="0.1" step="0.5" data-a="${esc(t)}" value="${esc(amts[t]||$('damt').value)}"> triệu</label></div></details><button type="button" data-t="${esc(t)}" aria-label="Bỏ mã ${esc(t)}">Bỏ</button></div>`).join('');window.VDATE&&VDATE()}
 function add(){const no=[];for(const t of $('dtk').value.toUpperCase().split(/[\s,;]+/)){if(!t)continue;if(t==='VNINDEX'||window.GQ&&GQ.known(t)===false)no.push(t.slice(0,12));else if(!codes.includes(t))codes.push(t)}
-  refused=no.length?`Không thêm ${no.join(', ')}: không có mã cổ phiếu này trong dữ liệu CafeF. Hãy kiểm tra lại mã đã gõ.`:'';$('dtk').value='';chips()}
+  refused=no.length?`Không tìm thấy mã ${no.slice(0,8).join(', ')}${no.length>8?` và ${no.length-8} mã khác`:''}. Kiểm tra lại mã đã gõ.`:'';$('dtk').value='';chips()}
 let pmode='value';
 const HUES=['#1f6e57','#e07b00','#2f80c9','#c43d6b','#7b4fa0','#c9a227','#17a2a2','#8a6a4f','#7a9a01','#31449b','#e58fb0','#4d6470','#5d3a1a','#9aa0a3'];
 function pie(){
@@ -28,30 +28,34 @@ function run(){
   if($('v-mua-gom').hidden)return;
   if($('dtk').value)add();save();
   /* mã không có trong dữ liệu (biết sau khi tải xong danh sách) thì bỏ ra và báo */
-  const gone=codes.filter(t=>window.GQ&&GQ.known(t)===false);if(gone.length){codes=codes.filter(t=>!gone.includes(t));refused=`Không thêm ${gone.join(', ')}: không có mã cổ phiếu này trong dữ liệu CafeF. Hãy kiểm tra lại mã đã gõ.`;chips();save()}
+  const gone=codes.filter(t=>window.GQ&&GQ.known(t)===false);if(gone.length){codes=codes.filter(t=>!gone.includes(t));refused=`Không tìm thấy mã ${gone.join(', ')}. Kiểm tra lại mã đã gõ.`;chips();save()}
   const tk=codes,note=refused;refused='';
   const amount=+$('damt').value*1e6,start=+$('dstart').value.replace(/-/g,''),fee=+$('dfee').value/100,freq=$('dfreq').value;
   const stop=m=>{res=null;$('dout').hidden=$('dpie').hidden=true;$('dmsg').textContent=m};
-  if(!tk.length)return stop(note||'Hãy nhập ít nhất một mã.');
-  if(!(amount>0&&start>=19900101&&fee>=0&&fee<.05))return stop('Số tiền, ngày bắt đầu và phí cần là số hợp lệ.');
+  if(!tk.length)return stop(note||'Chưa chọn mã nào.');
+  if(!(amount>0))return stop('Số tiền mỗi kỳ phải lớn hơn 0.');
+  if(!(start>=19900101))return stop('Ngày bắt đầu chưa đúng.');
+  if(!(fee>=0&&fee<.05)){$('dopts').open=true;return stop('Phí mua phải từ 0 đến dưới 5%.')}
+  const wrongFix=window.GQ&&GQ.badFix();if(wrongFix)return stop(`Dòng sửa giá ở mục Dữ liệu chưa đúng: ${wrongFix.slice(0,60)}.`);
   if(!window.GQ)return stop('Đang tải dữ liệu…');if(!GQ.need(tk,stop)){refused=note;return}const data=GQ.data();if(!data||!Object.keys(data).length)return stop('Đang tải dữ liệu…');
-  const bad=tk.filter(t=>amts[t]!=null&&!(+amts[t]>0));if(bad.length)return stop('Số tiền mỗi kỳ cần lớn hơn 0: '+bad.join(', ')+'.');
-  const endOf=t=>day((ends[t]??$('dend').value)||0),wrong=tk.filter(t=>endOf(t)&&endOf(t)<day(starts[t]||$('dstart').value));if(wrong.length)return stop('Ngày kết thúc đang trước ngày bắt đầu: '+wrong.join(', ')+'.');
+  const bad=tk.filter(t=>amts[t]!=null&&!(+amts[t]>0));if(bad.length)return stop('Số tiền mỗi kỳ phải lớn hơn 0: '+bad.join(', ')+'.');
+  const endOf=t=>day((ends[t]??$('dend').value)||0),wrong=tk.filter(t=>endOf(t)&&endOf(t)<day(starts[t]||$('dstart').value));if(wrong.length)return stop('Ngày kết thúc trước ngày bắt đầu: '+wrong.join(', ')+'.');
   try{res=C.dca(data,tk,{ends:Object.fromEntries(tk.map(t=>[t,endOf(t)||99999999])),hold:$('dhold').checked,amounts:Object.fromEntries(Object.entries(amts).map(([t,v])=>[t,+v*1e6])),amount,start,fee,freq,fix:GQ.fix(),starts:Object.fromEntries(Object.entries(starts).filter(([,v])=>v).map(([t,v])=>[t,day(v)]))})}catch(e){return stop(e.message)}
   show(note);
 }
 function show(note){
   const r=res,profit=r.final-r.paid,word=$('dfreq').value==='month'?'tháng':'tuần';$('dout').hidden=false;
-  const late=r.names.filter(t=>r.pos[t].first>day(starts[t]||$('dstart').value)+100);
+  const late=r.names.filter(t=>r.pos[t].first&&C.days(day(starts[t]||$('dstart').value),r.pos[t].first)>31);
   const none=r.names.filter(t=>!r.pos[t].times),small=r.names.filter(t=>r.pos[t].times&&!r.pos[t].q);
   /* mã đã lâu không có giá: giá trị đang tính theo giá cũ */
   const ms=d=>Date.UTC(d/10000|0,(d/100|0)%100-1,d%100),endDay=r.dates[r.dates.length-1],old=t=>r.pos[t].lastDay&&ms(endDay)-ms(r.pos[t].lastDay)>30*864e5,stale=r.names.filter(old);
   /* chưa đủ một năm thì không quy ra lãi mỗi năm */
   const brief=ms(endDay)-ms(r.dates[0])<365*864e5;
-  $('dmsg').textContent=[note,stale.length?'Giá đã cũ, có thể mã đã ngừng giao dịch hoặc đổi mã, nên giá trị dưới đây không phải giá hiện tại: '+stale.map(t=>`${t} (giá cuối ngày ${fd(r.pos[t].lastDay)})`).join(', ')+'.':'',small.length?'Số tiền góp chưa đủ mua 1 cổ phiếu: '+small.map(t=>`${t} (giá ${vn(r.pos[t].last*1000,0)} đồng, mới góp được ${vn(r.pos[t].paid,0)} đồng)`).join(', ')+'. Hãy tăng số tiền mỗi kỳ.':'',none.length?'Chưa mua được lần nào: '+none.join(', ')+' (dữ liệu không có phiên nào trong giai đoạn đã chọn).':'',r.missing.length?'Không có dữ liệu: '+r.missing.join(', ')+'.':'',late.length?'Bắt đầu mua muộn hơn ngày bạn chọn: '+late.map(t=>`${t} từ ${fd(r.pos[t].first)}`).join(', ')+'.':''].filter(Boolean).join('\n');
-  $('dkpi').innerHTML=[['Tổng vốn đã góp',money(r.paid)],['Giá trị ngày '+fd(r.dates[r.dates.length-1]),money(r.final)],['Lãi/lỗ',`<span class="${cls(profit)}">${money(profit)} (${pc(r.paid?profit/r.paid:0,1)})</span>`],brief?['Lãi kép mỗi năm','–<em>Chưa đủ một năm nên không quy ra năm</em>']:['Lãi kép mỗi năm',isNaN(r.rate)?'–':`<span class="${cls(r.rate)}">${pc(r.rate,1)}</span>`],['Số lần góp',vn(r.times,0)+' '+word],['Lúc lỗ sâu nhất',r.worst.r<0?`${pc(r.worst.r)}`:'chưa từng lỗ']].map(([a,b])=>`<div class="kpi"><small>${a}</small><strong>${b}</strong></div>`).join('');
+  $('dmsg').textContent=[note,stale.length?stale.map(t=>`${t} chỉ có giá tới ${fd(r.pos[t].lastDay)}`).join(', ')+'. Có thể đã ngừng giao dịch hoặc đổi mã, nên giá trị dưới đây không phải giá hiện tại.':'',small.length?'Chưa đủ tiền mua 1 cổ phiếu: '+small.map(t=>`${t} (giá ${vn(r.pos[t].last*1000,0)} đồng, mới góp được ${vn(r.pos[t].paid,0)} đồng)`).join(', ')+'. Tăng số tiền mỗi kỳ để mua được.':'',none.length?'Chưa mua được lần nào: '+none.join(', ')+' (không có giá trong thời gian đã chọn).':'',r.missing.length?'Chưa có giá: '+r.missing.join(', ')+'.':'',late.length?'Mua được muộn hơn ngày bạn chọn: '+late.map(t=>`${t} từ ${fd(r.pos[t].first)}`).join(', ')+'.':''].filter(Boolean).join('\n');
+  const peak=r.final/r.value.reduce((a,b)=>Math.max(a,b),0)-1;
+  $('dkpi').innerHTML=[['Tổng vốn đã góp',money(r.paid)],['Giá trị ngày '+fd(r.dates[r.dates.length-1]),money(r.final)],['Lãi/lỗ',`<span class="${cls(profit)}">${money(profit,1)} (${pc(r.paid?profit/r.paid:0,1)})</span>`],brief?['Lãi bình quân mỗi năm','–<em>Chưa đủ một năm</em>']:['Lãi bình quân mỗi năm',isNaN(r.rate)?'–':`<span class="${cls(r.rate)}">${pc(r.rate,1)}</span>`],['Số lần góp',`${vn(r.times,0)}<em>Mỗi ${word} một lần</em>`],['Tỷ lệ lỗ cao nhất',r.worst.r<0?`${pc(r.worst.r)}`:'chưa từng lỗ'],['So với lúc cao nhất',peak<-.0005?pc(peak):'đang ở mức cao nhất']].map(([a,b])=>`<div class="kpi"><small>${a}</small><strong>${b}</strong></div>`).join('');
   let pk=0;r.value.forEach((v,i)=>{if(v>r.value[pk])pk=i});const off=r.final/r.value[pk]-1;
-  $('dsum').innerHTML=(off<-.01?`Giá trị cao nhất từng đạt ${money(r.value[pk])} (ngày ${fd(r.dates[pk])}), cuối kỳ còn ${money(r.final)}, tức <b>giảm ${pc(-off)} từ đỉnh</b>. `:'')+(r.worst.r<0?`Lúc tệ nhất là ngày ${fd(r.worst.d)}: khoản đầu tư thấp hơn vốn đã góp ${money(-r.worst.money)}. `:'')+(r.bench?`Cùng số tiền, cùng ngày mà mua theo VNINDEX thì được ${money(r.benchFinal)}${brief?'':`, lãi kép ${pc(r.benchRate)} mỗi năm`} (chưa tính phí). VNINDEX chưa gồm cổ tức còn giá cổ phiếu đã gồm, nên phần hơn thực tế nhỏ hơn số này.`:'');
+  $('dsum').innerHTML=(off<-.01?`Cao nhất từng đạt ${money(r.value[pk])} ngày ${fd(r.dates[pk])}, cuối kỳ còn ${money(r.final)}, <b>giảm ${pc(-off)} từ đỉnh</b>. `:'')+(r.worst.r<0?`Tỷ lệ lỗ cao nhất là ${pc(-r.worst.r)}, ngày ${fd(r.worst.d)}, lúc đó lỗ ${money(-r.worst.money)}.${r.worst.mostD!==r.worst.d?` Lỗ nhiều tiền nhất là ${money(-r.worst.most)}, ngày ${fd(r.worst.mostD)}.`:''} `:'')+(r.bench?`Cùng số tiền, cùng ngày mà mua theo VNINDEX thì có ${money(r.benchFinal)}${brief?'':`, bình quân ${pc(r.benchRate,1)} mỗi năm`}, chưa tính phí. Giá cổ phiếu đã gồm cổ tức còn VNINDEX thì chưa, nên thực tế ${r.final>r.benchFinal?'phần hơn VNINDEX nhỏ hơn':'còn thua VNINDEX nhiều hơn'}.`:'');
   $('dc').setAttribute('aria-label',`Biểu đồ mua gom ${r.names.join(', ')} từ ${fd(r.dates[0])} đến ${fd(endDay)}: góp ${money(r.paid)}, giá trị ${money(r.final)}`+(r.bench?`, nếu mua theo VNINDEX ${money(r.benchFinal)}`:'')+'.');
   $('dleg').hidden=!r.bench;
   const yrs=[];r.dates.forEach((d,i)=>{const y=d/10000|0;if(i===r.dates.length-1||(r.dates[i+1]/10000|0)!==y)yrs.push({y,i})});

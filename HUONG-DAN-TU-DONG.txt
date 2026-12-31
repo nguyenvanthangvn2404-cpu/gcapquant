@@ -26,8 +26,8 @@ NÊN BIẾT
 - Lấy lỗi hoặc file của CafeF thiếu thì trang giữ nguyên giá cũ và GitHub gửi mail báo cho chủ tài khoản.
   Vào tab Actions, bấm vào lần chạy báo đỏ để xem lý do bằng tiếng Việt.
 - Máy nào từng tải file giá lên trang thì vẫn thấy file đó. Vào mục Dữ liệu, bấm
-  "Xoá dữ liệu đã tải, dùng lại dữ liệu mẫu" một lần để nhận giá tự động.
-- Thêm mã khác: mở cong-cu/cap_nhat_gia.py, thêm mã vào dòng MA_THEM.
+  "Dùng lại giá tự động" một lần để nhận giá tự động.
+- Không phải thêm mã: trang có sẵn mọi mã trên các sàn mà file của CafeF có.
 - Không dùng GitHub vẫn được: cài Python, mở cửa sổ lệnh trong thư mục này, gõ  python cong-cu/cap_nhat_gia.py
   rồi đưa thư mục data lên chỗ đang để trang. Cách này phải tự chạy mỗi lần.
 

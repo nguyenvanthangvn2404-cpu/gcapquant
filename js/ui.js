@@ -73,10 +73,14 @@ function run(){
     else await more(list);
     if(no!==runNo||from!==src)return;
     robot=ROBOTS.find(r=>r.id===$('robot').value);
+    if(from!=='fiin'&&list.every(t=>!data[t]||recentRun(t).n<(robot.min||150)))throw new Error(lack(list,robot.min||150));
     const cfg={capital,risk,fee:.0015,tax:.001,start,fix:src==='fiin'?'':$('fix').value,solo,params,compound:!solo&&$('compound').value==='1',pyramid:solo};
     res=C.run(active(),list,robot,cfg);res.capital=res.need||capital;res.unit=capital;res.cfg=cfg;res.label=solo?list[0]:'Danh mục';show();
-    const m=[];if(res.missing.length)m.push('Không có dữ liệu: '+res.missing.join(', ')+(from==='fiin'?'. Fiin không trả về giá của mã này.':'. Hãy tải thêm file ở mục Dữ liệu.'));
-    if(res.short.length)m.push(`Chưa đủ ${res.min} phiên nên bỏ qua: `+res.short.join(', ')+'.');
+    const m=[];if(from==='fiin'){if(res.missing.length)m.push('Không có dữ liệu: '+res.missing.join(', ')+'. Fiin không trả về giá của mã này.');
+      if(res.short.length)m.push(`Chưa đủ ${res.min} phiên nên bỏ qua: `+res.short.join(', ')+'.')}
+    else if(res.missing.length||res.short.length)m.push(lack([...res.missing,...res.short],res.min)+' Kết quả dưới đây không tính các mã này.');
+    const lastDay=isSample&&all?all.ngay:res.dates[res.dates.length-1],dead=Object.keys(res.series).filter(t=>toMs(lastDay)-toMs(res.series[t].d.at(-1))>30*864e5);
+    if(dead.length)m.push('Giá chỉ có tới: '+dead.map(t=>`${t} ${fd(res.series[t].d.at(-1))}`).join(', ')+' (có thể đã ngừng giao dịch hoặc đổi mã).');
     if(res.late.length)m.push('Dữ liệu bắt đầu muộn hơn ngày bạn chọn: '+res.late.slice(0,res.late.length>5?3:5).map(l=>`${l.t} từ ${fd(l.d)}`).join(', ')+(res.late.length>5?` và ${res.late.length-3} mã khác (xem ở phần Lãi/lỗ khi giao dịch riêng từng mã)`:'')+'. Trước đó phần vốn này giữ tiền mặt.');
     if(!res.bench)m.push('Chưa có VNINDEX nên chưa so được với thị trường.');
     if(res.warn.length)m.push('Giá biến động bất thường, nên kiểm tra dữ liệu: '+res.warn.slice(0,6).map(w=>`${w.t} ${fd(w.d)} (${pc(w.x,1)})`).join('; ')+(res.warn.length>6?'…':''));
@@ -87,6 +91,14 @@ function run(){
     if(from==='fiin'){const b=document.createElement('button');b.type='button';b.textContent='Chuyển sang CafeF';b.onclick=()=>setSrc('cafef');$('msg').append(document.createElement('br'),b)}}},20);
 }
 $('run').onclick=run;
+/* số phiên giá liền mạch gần nhất (thiếu quá 90 ngày thì robot chỉ dùng đoạn sau, giống GAP trong core.js) */
+function recentRun(t){const d=data[t].d;let g=0;for(let i=1;i<d.length;i++)if(toMs(d[i])-toMs(d[i-1])>90*864e5)g=i;return{n:d.length-g,from:d[g]}}
+/* nói rõ vì sao mã chưa chạy được: không có mã, chưa tải được, hay chưa đủ phiên */
+function lack(list,min){const no=list.filter(t=>!data[t]),few=list.filter(t=>data[t]&&recentRun(t).n<min),m=[],known=t=>all&&Object.hasOwn(all.ma,t),lost=no.filter(known),none=no.filter(t=>!known(t));
+  if(none.length)m.push(isSample&&all?`Không có mã ${none.join(', ')} trong dữ liệu CafeF. Hãy kiểm tra lại mã đã gõ.`:`Không có dữ liệu: ${none.join(', ')}. Hãy tải thêm file ở mục Dữ liệu.`);
+  if(lost.length)m.push(`Chưa tải được giá của ${lost.join(', ')}. Hãy kiểm tra mạng rồi bấm “Chạy thử” lại.`);
+  if(few.length)m.push(few.map(t=>{const r=recentRun(t);return`${t} mới có ${r.n} phiên giá (từ ${fd(r.from)})`}).join(', ')+`, cần ít nhất ${min} phiên mới chạy được.`);
+  return m.join('\n')}
 $('compound').onchange=()=>{hint();if(res)run()};
 /* tên chỉ số lãi theo cách tính đang chọn */
 const rate=()=>res.cfg.compound?'Lãi kép mỗi năm':'Lãi bình quân mỗi năm';
@@ -264,17 +276,17 @@ el.onpointerup=el.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type==='point
 addEventListener('resize',()=>{drawEq();drawHold();drawPerf();drawPx()});addEventListener('hashchange',route);
 
 /* dữ liệu */
-let dcaFail='',topTried=false; /* topTried: đã thử tải top50.json cho tab Mua gom */
+let dcaFail='';const tried=new Set(); /* tried: các mã tab Mua gom đã thử tải */
 window.GQ={data:active,fix:()=>src==='fiin'?'':$('fix').value,
-  /* tab Mua gom: trả true nếu đã đủ giá, nếu chưa thì tự lấy thêm (top 50 hoặc Fiin) rồi tính lại */
+  /* tab Mua gom: trả true nếu đã đủ giá, nếu chưa thì tự lấy thêm (data/ma/ hoặc Fiin) rồi tính lại */
   need(codes,say){const list=[...codes,'VNINDEX'];
     if(src!=='fiin'){
-      if(topTried||!isSample||!Object.keys(data).length||codes.every(t=>data[t]))return true;
-      say('Đang tải thêm dữ liệu…');more(codes).then(()=>{topTried=true;DCA.refresh()});return false}
+      if(!isSample||!Object.keys(data).length||codes.every(t=>data[t]||tried.has(t)))return true;
+      say('Đang tải thêm dữ liệu…');more(codes).then(()=>{codes.forEach(t=>tried.add(t));DCA.refresh()});return false}
     if(FIIN.has(list))return true;
     if(dcaFail===list.join()){return false}
     say('Đang lấy dữ liệu từ Fiin…');FIIN.ensure(list,say).then(()=>{dcaFail='';dstat()},e=>{dcaFail=list.join();say(e.message+' Bạn có thể đổi sang nguồn CafeF ở mục Dữ liệu.')});return false},
-  retry(){dcaFail='';topTried=false}};
+  retry(){dcaFail='';tried.clear()}};
 function setSrc(v){
   src=v;dcaFail='';try{localStorage.setItem('gqsrc',v)}catch(e){}
   res=null;P=null;$('out').hidden=true;dstat();run();
@@ -288,13 +300,17 @@ function dstat(){window.DCA&&setTimeout(DCA.refresh,0);const n=Object.keys(data)
   const now=Object.values(active()),end=now.length?(active().VNINDEX||now.reduce((a,b)=>b.d[b.d.length-1]>a.d[a.d.length-1]?b:a)).d.at(-1):0;
   $('srcdate').textContent=$('dsrcdate').textContent=end?` · giá đến hết phiên ${fd(end)}${src!=='fiin'&&!isSample?' (file bạn đã tải lên)':''}`:'';
   if(!n.length)return;
-  $('dstat').textContent=`${isSample?'Đang dùng dữ liệu mẫu':'Đang dùng dữ liệu bạn đã tải'}: ${n.length} mã${data.VNINDEX?' và VNINDEX':', chưa có VNINDEX'}, đến ${fd(last)}.`;
-  $('tklist').innerHTML=n.length<3000?n.sort().map(t=>`<option value="${esc(t)}">`).join(''):''}
-let extra;
-/* dữ liệu các mã top 50 chỉ tải khi cần, để trang mở nhanh */
+  const list=isSample&&all?Object.keys(all.ma):n;
+  $('dstat').textContent=isSample&&all?`Có sẵn giá của ${list.length.toLocaleString('vi-VN')} mã trên HOSE, HNX, UPCOM và VNINDEX, đến ${fd(all.ngay)}.`:`${isSample?'Đang dùng dữ liệu mẫu':'Đang dùng dữ liệu bạn đã tải'}: ${n.length} mã${data.VNINDEX?' và VNINDEX':', chưa có VNINDEX'}, đến ${fd(last)}.`;
+  $('tklist').innerHTML=list.length<3000?list.sort().map(t=>`<option value="${esc(t)}">`).join(''):''}
+let extra,all=null,allJob=null; /* all: danh sách mọi mã có giá (HOSE, HNX, UPCOM), mỗi mã một file trong data/ma/ */
+const allCodes=()=>allJob=allJob||fetch('data/ma/danh-sach.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()}).then(x=>{all=x;dstat()}).catch(()=>{allJob=null});
+/* chỉ tải mã nào người xem gõ, để trang mở nhanh; chưa có data/ma/ thì dùng top50.json như trước */
 async function more(list){if(!isSample||!list.some(t=>!data[t]))return;
+  await allCodes();
+  if(all){const to=data;await Promise.all(list.filter(t=>!to[t]&&Object.hasOwn(all.ma,t)).map(async t=>{try{const r=await fetch(`data/ma/${t}.json`,{cache:'no-cache'});if(!r.ok)throw new Error();const s=await r.json();if(!to[t])to[t]=s}catch(e){}}));return}
   try{extra=extra||fetch('data/top50.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()});const x=await extra;for(const t in x)if(!data[t])data[t]=x[t]}catch(e){extra=null}}
-async function sample(){const r=await fetch('data/sample.json',{cache:'no-cache'});if(!r.ok)throw new Error();data=await r.json();isSample=true;topTried=false}
+async function sample(){const r=await fetch('data/sample.json',{cache:'no-cache'});if(!r.ok)throw new Error();data=await r.json();isSample=true;tried.clear()}
 async function load(files){
   if(!files.length)return;const maps={};
   try{for(const f of files){$('dstat').textContent='Đang đọc '+f.name+'…';await new Promise(r=>setTimeout(r,30));
@@ -322,6 +338,6 @@ const OLD_FIX='BSR, 2025-01-17, 0.61115, lọc râu\nVND, 2021-09-06, bỏ'; /* 
   try{const saved=await idb('readonly',o=>o.get('data'));if(saved){data=saved;isSample=false}}catch(e){}
   try{src=localStorage.getItem('gqsrc')==='fiin'?'fiin':'cafef'}catch(e){}
   try{if(isSample)await sample()}catch(e){if(src!=='fiin'){$('msg').textContent='Chưa tải được dữ liệu mẫu. Hãy tải file giá ở mục Dữ liệu.';return}}
-  await FIIN.ready;dstat();run()
+  await FIIN.ready;dstat();run();if(isSample)allCodes()
 })();
 })();

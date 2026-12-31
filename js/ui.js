@@ -141,7 +141,7 @@ $('compound').onchange=()=>{hint();if(res)run()};
 const rate=()=>res.brief?'Lãi/lỗ cả kỳ':'Lãi kép mỗi năm',rateOf=s=>res.brief?s.total:s.cagr;
 
 /* ba năm gần nhất */
-function recent(s,sb){if(s.yr.length<4)return null;const f=a=>res.cfg.compound?a.slice(-3).reduce((x,y)=>x*(1+y.r),1)-1:a.slice(-3).reduce((x,y)=>x+y.r,0);
+function recent(s,sb){if(s.yr.length<4)return null;const f=a=>a.slice(-3).reduce((x,y)=>x*(1+y.r),1)-1;
   return{r:f(s.yr),i:f(sb.yr),from:s.yr[s.yr.length-3].y,to:s.yr[s.yr.length-1].y}}
 /* kết luận: ba phép so đặt ngang nhau; chưa đủ căn cứ thì không nói hơn thua */
 function verdict(){
@@ -182,8 +182,8 @@ function show(){
   res.brief=s.years<1;verdict();
   const cells=[['Vốn cuối kỳ',money(end)],[rate(),`<span class="${cls(rateOf(s))}">${pc(rateOf(s),1)}</span>`],['Sụt giảm lớn nhất',pc(s.dd)],['Tỷ lệ lệnh thắng',trades.length?pc(win/trades.length):'–'],['Tỷ lệ RR trung bình',rrText(trades)],...(res.cfg.pyramid?[['Số lệnh',trades.length],['Giữ cùng lúc nhiều nhất',res.most+' lệnh'],['Vốn cần chuẩn bị nhiều nhất',money(res.need)],['Lãi/lỗ cả kỳ (số tiền)',money(end-res.need,1)]]:[['Số lệnh / bỏ vì hết tiền',vn(trades.length)+' / '+vn(res.skip-res.full)+(res.full?`<em>và ${vn(res.full)} lệnh bỏ vì mã đã chạm trần ${C.MA_MAX*100}% tài sản</em>`:'')]]),...(res.cfg.compound||res.brief?[]:[['Tổng lãi chia đều cho số năm',pc(s.avg,1)+'<em>Không so được với lãi suất ngân hàng hay lãi kép</em>']]),['Tỷ lệ giải ngân bình quân',pc(res.expo)]].map(([a,b])=>`<div class="kpi"><small>${a}</small><strong>${b}</strong></div>`);
   $('kpi').innerHTML=cells.slice(0,4).join('');$('kpi2').innerHTML=cells.slice(4).join('');
-  if(res.cfg.pyramid)$('verdict').insertAdjacentHTML('beforeend',`<p><small>Vốn không giới hạn: mỗi lệnh ${money(res.unit)}, lệnh nhồi bằng đúng lệnh đầu, lãi để riêng. Lúc cần nhiều tiền nhất là ${money(res.need)}; đường vốn, tỷ lệ lãi, VNINDEX và mua-giữ đều tính trên số vốn này. Chưa tính lãi vay nếu phần thêm là tiền đi vay.</small></p>`);
-  if(!res.cfg.compound&&!res.cfg.pyramid)$('verdict').insertAdjacentHTML('beforeend','<p><small>Không lãi kép: '+(res.cfg.solo?'mỗi lệnh mua tối đa bằng vốn ban đầu, lãi để riêng.':'1R luôn tính trên vốn gốc, kể cả khi đang lỗ; nhồi lệnh không giới hạn, hết tiền thì bỏ; tổng tiền đang mua không vượt vốn gốc, lãi để riêng.')+' Lãi từng năm tính trên vốn ban đầu, mức sụt tính trên tổng tài sản gồm cả lãi đã để riêng; VNINDEX cũng được đưa về đúng vốn ban đầu vào đầu mỗi năm để so cùng cách.</small></p>');
+  if(res.cfg.pyramid)$('verdict').insertAdjacentHTML('beforeend',`<p><small>Vốn không giới hạn: mỗi lệnh ${money(res.unit)}, lệnh nhồi bằng đúng lệnh đầu, lãi để riêng. Lúc cần nhiều tiền nhất là ${money(res.need)}; đường vốn, tỷ lệ lãi, VNINDEX và mua giữ đều tính trên số vốn này. VNINDEX và mua giữ là mua một lần ở đầu kỳ rồi giữ đến cuối. Chưa tính lãi vay nếu phần thêm là tiền đi vay.</small></p>`);
+  if(!res.cfg.compound&&!res.cfg.pyramid)$('verdict').insertAdjacentHTML('beforeend','<p><small>Không lãi kép: '+(res.cfg.solo?'mỗi lệnh mua tối đa bằng vốn ban đầu, lãi để riêng.':'1R luôn tính trên vốn gốc, kể cả khi đang lỗ; nhồi lệnh không giới hạn, hết tiền thì bỏ; tổng tiền đang mua không vượt vốn gốc, lãi để riêng.')+' Lãi từng năm và mức sụt tính trên tổng tài sản, gồm cả lãi đã để riêng. VNINDEX và mua giữ là mua một lần ở đầu kỳ rồi giữ đến cuối, tiền lãi vẫn nằm trong đó.</small></p>');
   $('ci').hidden=!res.cfg.compound||res.brief;$('rndcard').hidden=res.cfg.solo;$('rndout').textContent='';
   $('ciA').value=res.capital/1e9;$('ciR').value=(s.cagr*100).toFixed(1);calc();
   $('years').innerHTML='<thead><tr><th>Năm</th><th>'+esc(res.label)+'</th><th>VNINDEX</th><th>Chênh lệch</th></tr></thead><tbody>'+s.yr.map((y,i)=>{const b=sb&&sb.yr[i].r;return`<tr><td>${y.y}</td><td class="${cls(y.r)}">${pc(y.r,1)}</td><td>${sb?pc(b,1):'–'}</td><td class="${cls(y.r-b)}">${sb?pc(y.r-b,1):'–'}</td></tr>`}).join('')+'</tbody>';
@@ -230,7 +230,7 @@ function years(x,dates,X,H){let last=-99;for(let i=1;i<dates.length;i++){const y
 let H_=null;
 function buildHold(){ /* mua và giữ: đã tính sẵn trong core.js, có phí mua */
   const t=res.label,cap=res.capital,d=res.dates;H_={hold:res.hold};
-  const fx=v=>{const q=C.stats(d,v,res.cfg.compound?0:cap);return{end:v[v.length-1],rate:rateOf(q),dd:q.dd,worst:q.yr.reduce((m,y)=>y.r<m.r?y:m)}},a=fx(res.eq),b=fx(res.hold);
+  const fx=v=>{const q=C.stats(d,v);return{end:v[v.length-1],rate:rateOf(q),dd:q.dd,worst:q.yr.reduce((m,y)=>y.r<m.r?y:m)}},a=fx(res.eq),b=fx(res.hold);
   $('holdtitle').textContent=`Giao dịch bằng robot so với mua và giữ ${t}`;$('hn1').textContent='Robot giao dịch '+t;$('hn2').textContent='Mua và giữ '+t;
   const safer=a.dd>b.dd,richer=a.end>b.end,p=v=>pc(Math.abs(v));
   $('hsum').innerHTML=`<b>${!safer?'Robot không an toàn hơn':a.end<cap?'Robot sụt ít hơn nhưng vẫn làm mất vốn':'Robot an toàn hơn'}</b>: lúc tệ nhất, robot mất ${p(a.dd)} so với đỉnh, còn nắm giữ ${esc(t)} mất ${p(b.dd)}. <b>${richer?'Robot cũng lãi nhiều hơn':'Nắm giữ lãi nhiều hơn'}</b>: vốn cuối kỳ ${money(a.end)} (robot) so với ${money(b.end)} (nắm giữ).`;

@@ -127,13 +127,11 @@ function simulate(series,bots,cfg){
     const h={r,q,q0:q,left:1,si:0,cost,got:0};held.push(h);done.push(h);most=Math.max(most,held.length);return true}
 }
 const toTime=d=>Date.UTC(d/10000|0,(d/100|0)%100-1,d%100);
-/* vốn cố định: đầu mỗi năm đưa về đúng vốn ban đầu, lãi lỗ cộng dồn (dùng cho VNINDEX và mua-giữ khi chọn không lãi kép) */
-function flat(dates,v,cap){let done=0,base=v[0],prev=v[0];return v.map((x,i)=>{if(i&&(dates[i]/10000|0)!==(dates[i-1]/10000|0)){done+=cap*(prev/base-1);base=prev}prev=x;return cap+done+cap*(x/base-1)})}
-/* cagr luôn là lãi kép mỗi năm. Có fixed (không lãi kép): lãi từng năm tính trên vốn cố định này, avg là tổng lãi chia đều cho số năm; mức sụt luôn tính trên tổng tài sản lúc cao nhất */
-function stats(dates,v,fixed){let pk=v[0],dd=0;const under=v.map(x=>{pk=Math.max(pk,x);const u=x/pk-1;dd=Math.min(dd,u);return u});
+/* cagr: lãi kép mỗi năm; avg: tổng lãi chia đều cho số năm; dd: mức sụt so với đỉnh; yr: lãi từng năm, tính trên tổng tài sản đầu năm đó. Robot, VNINDEX và mua giữ đều dùng chung cách này */
+function stats(dates,v){let pk=v[0],dd=0;const under=v.map(x=>{pk=Math.max(pk,x);const u=x/pk-1;dd=Math.min(dd,u);return u});
   const years=(toTime(dates[dates.length-1])-toTime(dates[0]))/864e5/365.25,yr=[];let base=v[0];
-  dates.forEach((d,i)=>{const y=d/10000|0;if(i===dates.length-1||(dates[i+1]/10000|0)!==y){yr.push({y,r:fixed?(v[i]-base)/fixed:v[i]/base-1});base=v[i]}});
-  const end=v[v.length-1],total=fixed?(end-v[0])/fixed:end/v[0]-1;
+  dates.forEach((d,i)=>{const y=d/10000|0;if(i===dates.length-1||(dates[i+1]/10000|0)!==y){yr.push({y,r:v[i]/base-1});base=v[i]}});
+  const end=v[v.length-1],total=end/v[0]-1;
   return{cagr:years>0?Math.pow(Math.max(0,end/v[0]),1/years)-1:0,avg:years>0?total/years:0,years,total,dd,under,yr}}
 /* mua và giữ: chia đều vốn cho các mã, mỗi mã mua ở phiên đầu tiên có giá rồi giữ đến cuối, có tính phí mua */
 function hold(series,dates,cap,start,fee){
@@ -149,14 +147,12 @@ function run(data,tickers,robot,cfg){
   let bench=null;
   if(ix){let j=0,last=NaN;const b=res.dates.map(d=>{while(j<ix.d.length&&ix.d[j]<=d)last=ix.c[j++];return last});const f=b.find(x=>!Number.isNaN(x));if(f)bench=b.map(x=>(Number.isNaN(x)?f:x)/f*(res.need||cfg.capital))}
   const late=Object.keys(series).filter(t=>series[t].d[0]>cfg.start+100).map(t=>({t,d:series[t].d[0]}));
-  const fixed=cfg.compound===false?res.need||cfg.capital:0;if(fixed&&bench)bench=flat(res.dates,bench,fixed);
   /* phiên thiếu so với lịch VNINDEX (lúc mã đang có giá), phiên có giá mở cửa đáng ngờ, và mã có giá nhảy bất thường đúng lúc đang giữ */
   const lack=[],fake=[],solo=cfg.solo??Object.keys(series).length===1;
   for(const t in series){const s=series[t],has=new Set(s.d),z=ix?ix.d.filter(d=>d>=cfg.start&&d>s.d[0]&&d<s.d[s.d.length-1]&&!has.has(d)):[];if(z.length)lack.push({t,n:z.length,d:z[z.length-1]});
     const f=[...s.bad].filter(i=>s.d[i]>=cfg.start).length;if(f)fake.push({t,n:f})}
   const doubt=warn.filter(w=>w.big&&(solo||res.trades.some(h=>h.r.t===w.t&&h.r.buy<w.d&&(h.open||h.r.sales[h.r.sales.length-1].d>=w.d))));
-  const hv=hold(series,res.dates,res.need||cfg.capital,cfg.start,cfg.fee);
-  return Object.assign(res,{series,late,missing,short,min,warn,lack,fake,doubt,bench,hold:fixed?flat(res.dates,hv,fixed):hv,s:stats(res.dates,res.eq,fixed),sb:bench&&stats(res.dates,bench,fixed)});
+  return Object.assign(res,{series,late,missing,short,min,warn,lack,fake,doubt,bench,hold:hold(series,res.dates,res.need||cfg.capital,cfg.start,cfg.fee),s:stats(res.dates,res.eq),sb:bench&&stats(res.dates,bench)});
 }
 function merge(a,b){const out=Object.assign({},a);for(const t in b){if(!out[t]){out[t]=b[t];continue}const m={[t]:new Map()};for(const s of[out[t],b[t]])s.d.forEach((d,i)=>m[t].set(d,[s.o[i],s.h[i],s.l[i],s.c[i],s.v[i]]));out[t]=pack(m)[t]}return out}
 /* Mua gom định kỳ: phiên đầu mỗi tuần/tháng góp một số tiền cố định, mua lô lẻ ở giá mở cửa, vốn không giới hạn */
@@ -191,5 +187,5 @@ function dca(data,tickers,cfg){
 /* câu mô tả hai công tắc ở đầu file, để trang luôn ghi đúng cách đang tính */
 const NOTES=[TIEN_VE?`Tiền bán về sau ${TIEN_VE} phiên mới được dùng để mua lệnh khác.`:'Tiền bán được dùng để mua lệnh khác ngay trong phiên.',
   ...(GIOI_HAN?[`Với danh mục: khi tính số cổ phiếu, khoảng cách từ giá mua tới giá dừng lỗ được coi ít nhất là ${CACH_MIN*100}% (giá dừng lỗ thật giữ nguyên), và mỗi mã chiếm tối đa ${MA_MAX*100}% tài sản.`]:[])];
-g.Core={NOTES,MA_MAX:GIOI_HAN?MA_MAX:1,flat,stats,DEFAULT_FIX,parseCSV,addRows,pack,merge,run,dca};
+g.Core={NOTES,MA_MAX:GIOI_HAN?MA_MAX:1,stats,DEFAULT_FIX,parseCSV,addRows,pack,merge,run,dca};
 })(typeof window!=='undefined'?window:globalThis);

@@ -8,7 +8,7 @@ const money=(v,s)=>(s&&v>0?'+':'')+(Math.abs(v)>=1e9?vn(v/1e9,2)+' tỷ':Math.ab
 const pc=(v,s)=>(s&&v>=.0005?'+':'')+vn(v*100,1)+'%';
 const cls=v=>v>=0?'up':'down';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-try{const v=JSON.parse(localStorage.getItem('gqd'))||{};for(const k of['damt','dfreq','dstart','dfee','dend'])if(v[k])$(k).value=v[k];$('dhold').checked=!!v.hold;$('dopts').open=!!(v.dend||v.hold||v.dfee&&v.dfee!=='0.15');if(v.ends)ends=v.ends;
+try{const v=JSON.parse(localStorage.getItem('gqd'))||{};for(const k of['damt','dfreq','dstart','dfee','dend'])if(v[k])$(k).value=v[k];$('dhold').checked=!!v.hold;$('dopts').open=!!(v.dfee&&v.dfee!=='0.15');if(v.ends)ends=v.ends;
   const c=v.codes||(v.dtk&&v.dtk.toUpperCase().split(/[\s,;]+/).filter(Boolean));if(Array.isArray(c)&&c.length)codes=c.map(String);if(v.starts)starts=v.starts;if(v.amts)amts=v.amts}catch(e){}
 const day=s=>+String(s).replace(/-/g,'');
 function chips(){$('dlist').innerHTML=codes.map(t=>`<div class="drow"><b>${esc(t)}</b><details${starts[t]||ends[t]||amts[t]?' open':''}><summary>Ngày và số tiền riêng</summary><div><label>Mua từ ngày <input type="date" data-s="${esc(t)}" value="${esc(starts[t]||$('dstart').value)}"></label><label>đến <input type="date" data-e="${esc(t)}" value="${esc(ends[t]??$('dend').value)}"></label><label>Số tiền mỗi kỳ <input type="number" min="0.1" step="0.5" data-a="${esc(t)}" value="${esc(amts[t]||$('damt').value)}"> triệu</label></div></details><button type="button" data-t="${esc(t)}" aria-label="Bỏ mã ${esc(t)}">Bỏ</button></div>`).join('');window.VDATE&&VDATE()}
@@ -23,7 +23,8 @@ function pie(){
   $('dshare').innerHTML=a.map(([t,v],i)=>`<li><i style="background:${HUES[i%HUES.length]}"></i><b>${esc(t)}</b><span>${pc(v/sum)}</span><small>${money(v)}</small></li>`).join('');
 }
 $('dpmode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;pmode=b.dataset.m;for(const k of $('dpmode').querySelectorAll('button'))k.setAttribute('aria-pressed',k===b);pie()};
-function save(){try{localStorage.setItem('gqd',JSON.stringify(Object.assign({codes,starts,amts,ends,hold:$('dhold').checked},Object.fromEntries(['damt','dfreq','dstart','dfee','dend'].map(k=>[k,$(k).value])))))}catch(e){}}
+/* ô giữ tiếp chỉ có nghĩa khi có ngày kết thúc */
+function save(){$('dholdf').hidden=!($('dend').value||Object.values(ends).some(Boolean));try{localStorage.setItem('gqd',JSON.stringify(Object.assign({codes,starts,amts,ends,hold:$('dhold').checked},Object.fromEntries(['damt','dfreq','dstart','dfee','dend'].map(k=>[k,$(k).value])))))}catch(e){}}
 function run(){
   if($('v-mua-gom').hidden)return;
   if($('dtk').value)add();save();

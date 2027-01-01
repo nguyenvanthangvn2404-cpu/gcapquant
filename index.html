@@ -164,11 +164,11 @@
     <label class="f">Mỗi kỳ mua, cho từng mã (triệu đồng)<input id="damt" type="number" min="0.1" step="0.5" value="1"></label>
     <label class="f">Kỳ mua<select id="dfreq"><option value="week">Hàng tuần</option><option value="month">Hàng tháng</option></select></label>
     <label class="f">Từ ngày<input id="dstart" type="date" value="2012-04-01"></label>
-    <p class="modehint">Mua ở giá mở cửa phiên đầu mỗi kỳ, giá nào cũng mua, tính cả lô lẻ, không bán.</p>
-    <details class="adv" id="dopts"><summary>Tuỳ chọn thêm <span>(ngày kết thúc, phí mua)</span></summary><div class="advrow">
     <label class="f">Đến ngày<input id="dend" type="date"></label>
+    <label class="dchk" id="dholdf" hidden><input type="checkbox" id="dhold"> Ngừng mua thì vẫn giữ, tính giá trị đến phiên mới nhất</label>
+    <p class="modehint">Mua ở giá mở cửa phiên đầu mỗi kỳ, giá nào cũng mua, tính cả lô lẻ, không bán. Bỏ trống “Đến ngày” là tính đến nay.</p>
+    <details class="adv" id="dopts"><summary>Tuỳ chọn thêm <span>(phí mua)</span></summary><div class="advrow">
     <label class="f">Phí mua (%)<input id="dfee" type="number" min="0" step="0.05" value="0.15"></label>
-    <label class="dchk"><input type="checkbox" id="dhold"> Ngừng mua thì vẫn giữ, tính giá trị đến phiên mới nhất</label>
     </div></details>
     <details class="adv"><summary>Cách tính</summary><p class="hint">Mỗi mã góp một khoản riêng nên thêm mã là thêm vốn. Đổi số tiền hoặc ngày ở trên thì mọi mã đổi theo. Để trống “Đến ngày” là tính đến nay. Không chọn ô giữ thì giá trị tính đến ngày kết thúc muộn nhất trong các mã. Tiền lẻ chưa đủ mua một cổ phiếu để dành sang kỳ sau.</p></details>
     <div class="act"><button id="drun" class="primary">Tính kết quả</button></div>
@@ -255,7 +255,7 @@
 <footer class="wrap">GCAPQuant · GCAP Research</footer>
 <script src="robots/ema-kumo-may.js?v=3112d"></script>
 <script src="js/core.js?v=3112d"></script>
-<script src="js/dca.js?v=3112d"></script>
+<script src="js/dca.js?v=0101g"></script>
 <script src="robots/coin-ema.js?v=0101f"></script>
 <script src="js/ui.js?v=0101b"></script>
 <script src="js/home.js?v=3112d"></script>

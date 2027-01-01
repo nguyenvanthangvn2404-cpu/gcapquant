@@ -14,11 +14,12 @@ const money=(v,s)=>v&&Math.abs(v)<1e8?vn(v/1e6,1,s)+' triệu':vn(v/1e9,2,s)+' t
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* chuyển trang */
-function route(){const v=['backtest','du-lieu','mua-gom'].includes(location.hash.slice(1))?location.hash.slice(1):'robot';
-  for(const s of['backtest','robot','du-lieu','mua-gom'])$('v-'+s).hidden=s!==v;
+function route(){const v=['backtest','coin','du-lieu','mua-gom'].includes(location.hash.slice(1))?location.hash.slice(1):'robot';
+  for(const s of['backtest','robot','coin','du-lieu','mua-gom'])$('v-'+s).hidden=s!==v;
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  document.title={backtest:'Chạy thử chiến lược','mua-gom':'Mua gom tích sản','du-lieu':'Dữ liệu',robot:'Chiến lược'}[v]+' · GCAPQuant';
+  document.title={backtest:'Chạy thử chiến lược',coin:'Chạy thử giao dịch coin','mua-gom':'Mua gom tích sản','du-lieu':'Dữ liệu',robot:'Chiến lược'}[v]+' · GCAPQuant';
   if(v==='mua-gom')window.DCA&&DCA.refresh();
+  if(v==='coin')window.COIN&&COIN.open();
   if(v==='backtest'&&res){drawEq();drawHold();drawPerf();drawPx()}}
 ROBOTS.forEach(r=>$('robot').add(new Option(r.name,r.id)));$('robot').closest('label').hidden=ROBOTS.length<2; /* chỉ có một chiến lược thì không cần ô chọn */
 

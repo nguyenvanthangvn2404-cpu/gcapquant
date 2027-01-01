@@ -59,7 +59,7 @@ function fail(t,retry){runNo++;busy=false;$('cmsg').textContent=t;$('crun').hidd
 /* đổi ô nào cũng tự tính lại, không cần bấm nút */
 function run(){
   const{bad,cfg}=read();hint();if(bad){fail(bad);if($('cout').contains(document.activeElement))$('cmsg').scrollIntoView({block:'center'});return}
-  store.set(Object.assign({tf},Object.fromEntries(Object.keys(DEF).map(k=>[k,$(k).value]))));
+  store.set(Object.assign({tf,dual},Object.fromEntries(Object.keys(DEF).map(k=>[k,$(k).value]))));
   const no=++runNo,k=tf;busy=true;$('crun').hidden=true;$('cmsg').textContent=k==='1h'&&!jobs.k1h?'Đang tải giá từng giờ từ năm 2015…':res?'':'Đang tính…';
   setTimeout(async()=>{try{
     const r=await calc(k,cl,cfg);if(no!==runNo)return;res=r;show();
@@ -106,17 +106,25 @@ function steps(lo,hi,isLog){const a=[];if(isLog){for(const m of[[1],[1,3],[1,2,5
   const u=10**Math.floor(Math.log10((hi-lo)/5||1)),g=[1,2,5,10].map(m=>m*u).find(v=>(hi-lo)/v<=6)||u*10;for(let v=Math.ceil(lo/g)*g;v<=hi;v+=g)a.push(v);return a}
 function axis(x,W,R,Y,list,f){x.strokeStyle='#e8ecee';x.fillStyle='#66736f';x.lineWidth=1;for(const v of list){x.beginPath();x.moveTo(0,Y(v));x.lineTo(W-R,Y(v));x.stroke();x.fillText(f(v),W-R+5,Math.max(Y(v)+4,9))}}
 function line(x,n,X,f,c,w){x.strokeStyle=c;x.lineWidth=w;x.beginPath();let on=false;for(let i=0;i<n;i++){const v=f(i);if(v==null||Number.isNaN(v)){on=false;continue}on?x.lineTo(X(i),v):x.moveTo(X(i),v);on=true}x.stroke()}
-let eqR=62; /* lề phải vừa đủ cho nhãn dài nhất, không bị cắt chữ */
+let eqL=0,eqR=62,dual=false; /* lề hai bên vừa đủ cho nhãn dài nhất, không bị cắt chữ. dual: mỗi đường một thang, cột trái là quy tắc, cột phải là mua rồi giữ */
+const GREEN='#0f7a5c',BLUE='#2f80c9',wide=(x,a)=>Math.ceil(Math.max(...a.map(v=>x.measureText(short(v)).width),24))+8;
+function range(q,a){let lo=Infinity,hi=-Infinity;for(const s of a)for(const i of q){lo=Math.min(lo,s[i]);hi=Math.max(hi,s[i])}if(hi===lo){hi*=1.01;lo*=.99}return[lo,hi]}
 function drawEq(at){
-  if(!res||$('v-coin').hidden||!$('ceq').clientWidth)return;const r=res,q=r.plot,n=q.length,[x,W,h]=canvas($('ceq')),t=r.bars.t;let lo=Infinity,hi=-Infinity;for(const i of q){lo=Math.min(lo,r.eq[i],r.hold[i]);hi=Math.max(hi,r.eq[i],r.hold[i])}
-  if(hi===lo){hi*=1.01;lo*=.99}const a=Math.log(lo),b=Math.log(hi),marks=steps(lo,hi,true),R=eqR=Math.ceil(Math.max(...marks.map(v=>x.measureText(short(v)).width),24))+8,X=i=>i/(n-1||1)*(W-R-6),Y=v=>h-20-(Math.log(v)-a)/(b-a)*(h-30);
-  axis(x,W,R,Y,marks,short);
-  let last=-99;for(let i=1;i<n;i++){const y=new Date(t[r.at[q[i]]]*1e3).getUTCFullYear();if(y!==new Date(t[r.at[q[i-1]]]*1e3).getUTCFullYear()&&X(i)-last>44&&X(i)<W-R-14){x.fillText(y,X(i)-12,h-4);last=X(i)}}
-  line(x,n,X,i=>Y(r.hold[q[i]]),'#2f80c9',1.6);line(x,n,X,i=>Y(r.eq[q[i]]),'#0f7a5c',2.4);
+  if(!res||$('v-coin').hidden||!$('ceq').clientWidth)return;const r=res,q=r.plot,n=q.length,[x,W,h]=canvas($('ceq')),t=r.bars.t;let Yr,Yh;
+  if(dual){ /* hai thang riêng, vạch cách đều về số tiền */
+    const sc=s=>{const[l,u]=range(q,[s]),d=(u-l)*.05,lo=l-d,hi=u+d;return{m:steps(lo,hi,false),Y:v=>h-20-(v-lo)/(hi-lo)*(h-30)}},a=sc(r.eq),b=sc(r.hold);Yr=a.Y;Yh=b.Y;eqL=wide(x,a.m);eqR=wide(x,b.m);
+    x.strokeStyle='#e8ecee';x.lineWidth=1;for(const v of a.m){x.beginPath();x.moveTo(eqL,Yr(v));x.lineTo(W-eqR,Yr(v));x.stroke()}
+    x.fillStyle=GREEN;x.textAlign='right';for(const v of a.m)x.fillText(short(v),eqL-5,Math.max(Yr(v)+4,9));x.textAlign='left';x.fillStyle=BLUE;for(const v of b.m)x.fillText(short(v),W-eqR+5,Math.max(Yh(v)+4,9));
+  }else{const[lo,hi]=range(q,[r.eq,r.hold]),a=Math.log(lo),b=Math.log(hi),marks=steps(lo,hi,true);eqL=0;eqR=wide(x,marks);Yr=Yh=v=>h-20-(Math.log(v)-a)/(b-a)*(h-30);axis(x,W,eqR,Yr,marks,short)}
+  const X=i=>eqL+i/(n-1||1)*(W-eqL-eqR-6);x.fillStyle='#66736f';
+  let last=-99;for(let i=1;i<n;i++){const y=new Date(t[r.at[q[i]]]*1e3).getUTCFullYear();if(y!==new Date(t[r.at[q[i-1]]]*1e3).getUTCFullYear()&&X(i)-last>44&&X(i)<W-eqR-14&&X(i)-12>=eqL){x.fillText(y,X(i)-12,h-4);last=X(i)}}
+  line(x,n,X,i=>Yh(r.hold[q[i]]),BLUE,1.6);line(x,n,X,i=>Yr(r.eq[q[i]]),GREEN,2.4);
   const i=at??n-1;if(at!=null){x.strokeStyle='#9aa5a1';x.lineWidth=1;x.beginPath();x.moveTo(X(i),0);x.lineTo(X(i),h-16);x.stroke()}
-  for(const[v,c]of[[r.hold[q[i]],'#2f80c9'],[r.eq[q[i]],'#0f7a5c']]){x.fillStyle=c;x.beginPath();x.arc(X(i),Y(v),4,0,7);x.fill()}
-  $('ceqv').textContent=at==null?'Chạm vào biểu đồ để xem từng ngày. Các vạch ngang không cách đều về số tiền.':`${day(t[r.at[q[i]]])}: theo quy tắc ${usd(r.eq[q[i]])}, mua rồi giữ ${usd(r.hold[q[i]])}`}
-const eqAt=e=>{if(res)drawEq(Math.max(0,Math.min(res.plot.length-1,Math.round(e.offsetX/($('ceq').clientWidth-eqR-6)*(res.plot.length-1)))))};
+  for(const[v,c,Y]of[[r.hold[q[i]],BLUE,Yh],[r.eq[q[i]],GREEN,Yr]]){x.fillStyle=c;x.beginPath();x.arc(X(i),Y(v),4,0,7);x.fill()}
+  $('ceqv').textContent=at==null?dual?'Cột số bên trái (xanh lá) là theo quy tắc, bên phải (xanh dương) là mua rồi giữ. Hai thang khác nhau nên đừng so độ cao của hai đường.':'Chạm vào biểu đồ để xem từng ngày. Các vạch ngang không cách đều về số tiền.':`${day(t[r.at[q[i]]])}: theo quy tắc ${usd(r.eq[q[i]])}, mua rồi giữ ${usd(r.hold[q[i]])}`}
+const eqAt=e=>{if(res)drawEq(Math.max(0,Math.min(res.plot.length-1,Math.round((e.offsetX-eqL)/($('ceq').clientWidth-eqL-eqR-6)*(res.plot.length-1)))))};
+function setScale(v){dual=v;for(const b of $('cscale').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.s==='2')===v)}
+$('cscale').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;setScale(b.dataset.s==='2');store.set(Object.assign(store.get(),{dual}));drawEq()};
 $('ceq').onpointermove=$('ceq').onpointerdown=eqAt;$('ceq').onpointerleave=()=>drawEq();
 
 /* biểu đồ giá. Thu nhỏ tới mức mỗi điểm ảnh chứa nhiều nến thì gộp chúng lại cho nhẹ */
@@ -173,7 +181,7 @@ $('crules').innerHTML=C.RULES.map(([h,l])=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x
 /* chỉ tải giá khi người xem mở tab này */
 let opened=false;
 function open(){if(!opened){opened=true;run()}else{drawEq();drawPx()}}
-const v=store.get();if(v.tf==='1h')tf='1h';$('crisk').value=RK(tf);for(const k of Object.keys(DEF))if(typeof v[k]==='string'&&v[k])$(k).value=v[k];press();hint();window.VDATE&&VDATE();
+const v=store.get();if(v.tf==='1h')tf='1h';setScale(v.dual===true);$('crisk').value=RK(tf);for(const k of Object.keys(DEF))if(typeof v[k]==='string'&&v[k])$(k).value=v[k];press();hint();window.VDATE&&VDATE();
 if(!$('v-coin').hidden)open();
 return{open}
 })();

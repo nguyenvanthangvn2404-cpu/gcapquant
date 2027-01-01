@@ -2,7 +2,7 @@
 window.COIN=(function(){
 const $=id=>document.getElementById(id),C=window.Coin;
 if(!$('v-coin')||!C)return{open(){}};
-const DAY=86400,H=3600,DEF={ccap:'10000',cstart:'2016-01-01',crisk:'1.5',ccomp:'1',cfee:'0.05',cslip:'0.05'};
+const DAY=86400,H=3600,DEF={ccap:'10000',cstart:'2016-01-01',crisk:'1.5',ccomp:'0',cfee:'0.05',cslip:'0.05'};
 const cl='01'; /* trang chỉ dùng bộ EMA 34, 89, 200 */
 const RK=k=>String(C.RUI_RO[k]); /* rủi ro mặc định khác nhau giữa hai khung */
 let tf='1d',res=null,runNo=0,busy=false;
@@ -45,7 +45,7 @@ async function calc(tf,cl,cfg){
   return Object.assign(r,{tf,cl,cfg,bars:b,clamp:cfg.start<first?first:0,hold,s:stats(b,r.at,r.eq,cfg.capital),sh:stats(b,r.at,hold,cfg.capital),win:r.trades.length?w.length/r.trades.length:NaN,rr:w.length&&l.length?av(w)/-av(l):NaN,wR:av(w),lR:av(l),avg:av(r.trades)})}
 
 /* ---- ô nhập ---- */
-const store={get(){try{return JSON.parse(localStorage.getItem('gqc2'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('gqc2',JSON.stringify(v))}catch(e){}}};
+const store={get(){try{return JSON.parse(localStorage.getItem('gqc3'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('gqc3',JSON.stringify(v))}catch(e){}}};
 const OPT=['crisk','ccomp','cfee','cslip'];
 function steps0(){$('csteps').innerHTML=C.STEPS[tf].map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}
 function press(){DEF.crisk=RK(tf);steps0();for(const b of $('ctf').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.k===tf)}
@@ -64,6 +64,7 @@ function run(){
   setTimeout(async()=>{try{
     const r=await calc(k,cl,cfg);if(no!==runNo)return;res=r;show();
     const m=[];if(r.clamp)m.push(`Giá có từ năm 2015 và cần ${C.WARM} ngày để tính đường trung bình, nên kết quả bắt đầu từ ${day(r.clamp)}.`);
+    if(r.blown>=0)m.push(`Hết vốn vào ${day(r.bars.t[r.blown])}: lỗ vượt số tiền đang có nên mọi lệnh bị thanh lý. Giảm mức rủi ro mỗi lệnh rồi thử lại.`);
     if(r.small)m.push(`Bỏ ${vn(r.small)} lệnh vì tiền còn lại quá ít.`);
     $('cmsg').textContent=m.join('\n');
   }catch(e){if(no!==runNo)return;/^Giá mới/.test(e.message)?fail(e.message):fail(/^File giá/.test(e.message)?e.message:'Chưa tải được giá. Kiểm tra mạng rồi bấm Thử lại.',true)}finally{if(no===runNo)busy=false}},20)}
@@ -82,7 +83,7 @@ function show(){
     :[`Mỗi lệnh dùng khoảng ${pc(mean(q=>q.part),0)} vốn. Tính cả lúc chờ, bình quân giá trị lệnh đang giữ bằng ${pc(r.expo,0)} vốn${r.expo<.5?', nên lãi hay lỗ đều nhỏ hơn mức lên xuống của BTC':''}.`,top2(),sides(),brief?'Chưa đủ một năm nên kết quả còn nhờ nhiều vào may rủi.':n<30?`Mới có ${n} lệnh, chưa đủ nhiều để tin chắc.`:'']).filter(Boolean).map(x=>`<p>${x}</p>`).join('');
   /* các phần gập */
   const f=x=>vn(x,2),open=trades.filter(x=>x.open).length,worst=x=>{const y=x.yr.reduce((m,y)=>y.r<m.r?y:m);return`${pc(y.r)} (${y.y})`};
-  $('ckv').innerHTML=[['Số lệnh',vn(n)+(open?`, đang giữ ${open}`:'')],['Lệnh có lãi',n?pc(r.win):'–'],['Lệnh lãi so với lệnh lỗ',isNaN(r.rr)?'–':`gấp ${f(r.rr)} lần`],['Bình quân mỗi lệnh',n?vn(r.avg,2,1)+'R':'–'],['Giá cắt lỗ cách giá vào, bình quân',n?pc(mean(q=>Math.abs(1-q.sl/q.e))):'–'],['Thời gian có giữ lệnh',pc(r.busy,0)],['Năm giảm nhiều nhất',worst(s)]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('ckv').innerHTML=[['Số lệnh',vn(n)+(open?`, đang giữ ${open}`:'')],['Lệnh có lãi',n?pc(r.win):'–'],['Lệnh lãi so với lệnh lỗ',isNaN(r.rr)?'–':`gấp ${f(r.rr)} lần`],['Bình quân mỗi lệnh',n?vn(r.avg,2,1)+'R':'–'],['Giá cắt lỗ cách giá vào, bình quân',n?pc(mean(q=>Math.abs(1-q.sl/q.e))):'–'],['Giữ cùng lúc nhiều nhất',`${r.most} lệnh`],['Đòn bẩy cao nhất',`${f(r.lev)} lần tài sản`],['Thời gian có giữ lệnh',pc(r.busy,0)],['Năm giảm nhiều nhất',worst(s)]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
   const Y=x=>new Date(x*1e3).getUTCFullYear(),part=y=>(y===Y(t0)&&day(t0).slice(0,5)!=='01/01'?` <small>từ ${day(t0).slice(0,5)}</small>`:'')+(y===Y(t1)&&day(t1).slice(0,5)!=='31/12'?` <small>tới ${day(t1).slice(0,5)}</small>`:'');
   $('cyears').innerHTML=`<thead><tr>${cell(['Năm','Theo quy tắc','Mua rồi giữ'],'th')}</tr></thead><tbody>`+s.yr.map((y,i)=>`<tr><td>${y.y}${part(y.y)}</td><td class="${cls(y.r)}">${pc(y.r)}</td><td class="${cls(sh.yr[i].r)}">${pc(sh.yr[i].r)}</td></tr>`).reverse().join('')+'</tbody>';
   r.sorted=trades.slice().reverse();
@@ -90,7 +91,7 @@ function show(){
   /* đường vốn: nến 1 giờ có gần 100 nghìn nến nên chỉ vẽ nến cuối mỗi ngày */
   r.plot=[];for(let i=0;i<r.at.length;i++)if(r.tf==='1d'||i===r.at.length-1||t[r.at[i]]%DAY===DAY-H)r.plot.push(i);
   $('ceq').setAttribute('aria-label',`Biểu đồ số tiền từ ${day(t0)} đến ${day(t1)}: theo quy tắc còn ${usd(s.end)}, mua rồi giữ BTC còn ${usd(sh.end)}.`);
-  P={sel:trades[n-1]||null};span=150;start=r.bars.c.length;clamp();
+  hot=null;P={sel:trades[n-1]||null};span=150;start=r.bars.c.length;clamp();
   $('cpx').setAttribute('aria-label',`Biểu đồ giá BTC, ${n} lệnh, giá cuối ${vn(r.bars.c[r.bars.c.length-1])} USD.`);
   drawEq();drawPx()}
 /* long và short, chiều nào làm ra tiền */
@@ -128,7 +129,7 @@ $('cscale').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;setSca
 $('ceq').onpointermove=$('ceq').onpointerdown=eqAt;$('ceq').onpointerleave=()=>drawEq();
 
 /* biểu đồ giá. Thu nhỏ tới mức mỗi điểm ảnh chứa nhiều nến thì gộp chúng lại cho nhẹ */
-let P=null,start=0,span=150,hover=null;
+let P=null,start=0,span=150,hover=null,hot=null,marks=[]; /* marks: vị trí các mũi tên đang vẽ; hot: mũi tên đang được chỉ vào */
 const clamp=()=>{const N=res.bars.c.length;span=Math.max(30,Math.min(N,span));start=Math.max(0,Math.min(N-span+Math.max(10,span*.02),start))};
 function drawPx(){
   if(!P||!res||$('v-coin').hidden||!$('cpx').clientWidth)return;const[x,W,h]=canvas($('cpx')),B=res.bars,I=res.x,N=B.c.length,R=60,s=(W-R)/span,X=i=>(i-start+.5)*s,a=Math.max(0,Math.floor(start)),b=Math.min(N,Math.ceil(start+span)),k=Math.max(1,Math.floor(1.5/s));
@@ -140,19 +141,30 @@ function drawPx(){
   for(let i=Math.max(k,a);i<b;i+=k){const j=i-k;if(Number.isNaN(I.sa[j]+I.sb[j]))continue;x.fillStyle=I.sa[i]>=I.sb[i]?'rgba(15,122,92,.13)':'rgba(138,106,79,.15)';x.beginPath();x.moveTo(X(j),Y(I.sa[j]));x.lineTo(X(i),Y(I.sa[i]));x.lineTo(X(i),Y(I.sb[i]));x.lineTo(X(j),Y(I.sb[j]));x.fill()}
   for(let i=a;i<b;i+=k){let H_=B.h[i],L_=B.l[i];const e=Math.min(b,i+k)-1;for(let j=i+1;j<=e;j++){if(B.h[j]>H_)H_=B.h[j];if(B.l[j]<L_)L_=B.l[j]}const O=B.o[i],c=B.c[e],up=c>=O;x.strokeStyle=x.fillStyle=up?'#139a75':'#d0453a';x.lineWidth=1;x.beginPath();x.moveTo(X(i),Y(H_));x.lineTo(X(i),Y(L_));x.stroke();const w=Math.max(1,s*k*.7);x.fillRect(X(i)-w/2,Y(Math.max(O,c)),w,Math.max(1,Math.abs(Y(O)-Y(c))))}
   const m=Math.ceil((b-a)/k);for(const[q,c]of[['fast','#2f80c9'],['mid','#e07b00'],['slow','#7b4fa0']])line(x,m,j=>X(a+j*k),j=>Y(I[q][a+j*k]),c,1.3);
-  const tri=(px,py,dir,c,z)=>{x.fillStyle=c;x.beginPath();x.moveTo(px,py);x.lineTo(px-z,py+dir*z*1.6);x.lineTo(px+z,py+dir*z*1.6);x.fill()},q=P.sel;
-  for(const t of res.trades)if(t.i>=a&&t.i<b)t.d>0?tri(X(t.i),Y(B.l[t.i])+4,1,'#0f7a5c',t===q?8:5):tri(X(t.i),Y(B.h[t.i])-4,-1,'#c2261a',t===q?8:5);
-  /* mũi tên bán kèm phần trăm; chỗ quá dày thì chỉ ghi phần trăm của lệnh đang chọn */
-  const placed=[],font=x.font,many=s<2.5;x.textAlign='center';
-  for(const t of res.trades){const on=t===q;for(const z of t.sales){if(z.i<a||z.i>=b)continue;const z0=on?7:5,text=on||!many,tall=z0*1.6+(text?13:2);let py=Y(B.h[z.i])-4;
-    if(text)for(let k=0;k<placed.length;k++){const p=placed[k];if(Math.abs(p.x-X(z.i))<27&&py>p.y-p.h&&py-tall<p.y){py=p.y-p.h;k=-1}}py=Math.max(py,z0*1.6+(text?12:2));if(text)placed.push({x:X(z.i),y:py,h:tall});
-    tri(X(z.i),py,-1,'#5f4735',z0);if(text){x.font=(on?'600 ':'')+'10px '+FONT();x.fillStyle='#5f4735';x.fillText(Math.round(z.f*100)+'%',X(z.i),py-z0*1.6-2)}}}
+  /* mũi tên: vào lệnh và thoát lệnh. Chỉ vào mũi tên nào thì cả lệnh của nó sáng lên, các lệnh khác mờ đi */
+  const tri=(m,z)=>{x.fillStyle=m.c;x.beginPath();x.moveTo(m.x,m.y);x.lineTo(m.x-z,m.y+m.dir*z*1.6);x.lineTo(m.x+z,m.y+m.dir*z*1.6);x.fill()},q=hot?hot.t:P.sel,many=s<2.5,font=x.font,placed=[];
+  marks=[];const inside=i=>i>=a&&i<b;
+  for(const t of res.trades){
+    if(inside(t.i))marks.push(t.d>0?{t,x:X(t.i),y:Y(B.l[t.i])+4,dir:1,c:'#0f7a5c'}:{t,x:X(t.i),y:Y(B.h[t.i])-4,dir:-1,c:'#c2261a'});
+    for(const z of t.sales){if(!inside(z.i))continue;const text=!many,tall=8+(text?13:2);let py=Y(B.h[z.i])-4;
+      if(text)for(let k=0;k<placed.length;k++){const p=placed[k];if(Math.abs(p.x-X(z.i))<27&&py>p.y-p.h&&py-tall<p.y){py=p.y-p.h;k=-1}}
+      py=Math.max(py,8+(text?12:2));if(text)placed.push({x:X(z.i),y:py,h:tall});marks.push({t,z,x:X(z.i),y:py,dir:-1,c:'#5f4735',text})}}
+  const put=(m,on)=>{tri(m,on?8:5);if(m.z&&(m.text||on)){x.textAlign='center';x.font=(on?'600 ':'')+'10px '+FONT();x.fillStyle='#5f4735';x.fillText(Math.round(m.z.f*100)+'%',m.x,m.y-(on?12.8:8)-2)}};
+  x.globalAlpha=hot?.22:1;for(const m of marks)if(m.t!==q)put(m,false);x.globalAlpha=1;
+  if(q){ /* đường nối từ điểm vào tới từng điểm thoát, vòng sáng quanh các điểm của lệnh */
+    const mine=marks.filter(m=>m.t===q),c=q.d>0?'#0f7a5c':'#c2261a';
+    if(hot){x.strokeStyle=c;x.lineWidth=1.5;x.setLineDash([5,4]);for(const z of q.sales){x.beginPath();x.moveTo(X(q.i),Y(q.e));x.lineTo(X(z.i),Y(z.px));x.stroke()}x.setLineDash([]);
+      for(const m of mine){x.fillStyle=m.z?'rgba(201,162,39,.30)':q.d>0?'rgba(15,122,92,.28)':'rgba(194,38,26,.25)';x.beginPath();x.arc(m.x,m.y+m.dir*6,m.z?13:17,0,7);x.fill()}}
+    for(const m of mine)put(m,true)}
   x.textAlign='left';x.font=font;
-  if(hover!=null&&hover>=a&&hover<b){x.strokeStyle='#9aa5a1';x.lineWidth=1;x.beginPath();x.moveTo(X(hover),0);x.lineTo(X(hover),h);x.stroke()}
+  if(!hot&&hover!=null&&hover>=a&&hover<b){x.strokeStyle='#9aa5a1';x.lineWidth=1;x.beginPath();x.moveTo(X(hover),0);x.lineTo(X(hover),h);x.stroke()}
   x.restore();const i=hover!=null&&hover>=a&&hover<b?hover:b-1;
   /* rê vào nến nào thì đọc nến đó, còn lại nói về lệnh đang chọn */
-  $('cohlc').textContent=hover!=null&&i===hover?`${when(B.t[i])}: mở ${vn(B.o[i])}, cao ${vn(B.h[i])}, thấp ${vn(B.l[i])}, đóng ${vn(B.c[i])}`
-    :q?`Lệnh ${side(q).toLowerCase()} ${when(B.t[q.i])} giá ${vn(q.e)}, đặt cắt lỗ ${vn(q.sl)}, ${q.open?'đang giữ, tạm':`thoát hết ${when(B.t[q.sales[q.sales.length-1].i])},`} ${q.pnl<0?'lỗ':'lãi'} ${usd(Math.abs(q.pnl))}`:''}
+  const what=q&&hot&&hot.z?`${q.d>0?'Bán':'Mua lại'} ${Math.round(hot.z.f*100)}% ngày ${when(B.t[hot.z.i])} giá ${vn(hot.z.px)} (${C.why(res.tf,hot.z.rule)}), thuộc lệnh `:'Lệnh ';
+  $('cohlc').textContent=!hot&&hover!=null&&i===hover?`${when(B.t[i])}: mở ${vn(B.o[i])}, cao ${vn(B.h[i])}, thấp ${vn(B.l[i])}, đóng ${vn(B.c[i])}`
+    :q?`${what}${side(q).toLowerCase()} ${when(B.t[q.i])} ở ${NAME[q.kind]} giá ${vn(q.e)}, đặt cắt lỗ ${vn(q.sl)}, ${q.open?'đang giữ, tạm':`thoát hết ${when(B.t[q.sales[q.sales.length-1].i])},`} ${q.pnl<0?'lỗ':'lãi'} ${usd(Math.abs(q.pnl))}`:''}
+/* mũi tên gần con trỏ nhất; ngón tay thì cho lệch nhiều hơn chuột */
+function near(e){let g=null,d=e.pointerType==='touch'?24:13;for(const m of marks){const k=Math.hypot(m.x-e.offsetX,m.y+m.dir*4-e.offsetY);if(k<d){d=k;g=m}}return g}
 function zoom(k,at){const i=start+at*span;span*=k;clamp();start=i-at*span;clamp();drawPx()}
 $('czi').onclick=()=>P&&zoom(.6,.5);$('czo').onclick=()=>P&&zoom(1.7,.5);$('cza').onclick=()=>{if(!P)return;start=0;span=res.bars.c.length;drawPx()};
 for(const b of $('cpxcard').querySelectorAll('[data-y]'))b.onclick=()=>{if(!P||!res)return;span=Math.round(b.dataset.y*365.25*(res.tf==='1h'?24:1));start=res.bars.c.length;clamp();drawPx()};
@@ -161,16 +173,17 @@ el.addEventListener('wheel',e=>{if(!P||!(e.ctrlKey||e.shiftKey))return;e.prevent
 el.onpointerdown=e=>{try{el.setPointerCapture(e.pointerId)}catch(x){}pts.set(e.pointerId,e.offsetX);moved=0};
 el.onpointermove=e=>{if(!P||!res)return;const s=(el.clientWidth-60)/span,o=pts.get(e.pointerId);hover=Math.floor(start+e.offsetX/s);
   if(o!=null){if(pts.size===2){const q=[...pts].find(v=>v[0]!==e.pointerId)[1],d0=Math.abs(o-q),d1=Math.abs(e.offsetX-q);pts.set(e.pointerId,e.offsetX);moved=9;if(d0>5&&d1>5){zoom(d0/d1,.5);return}}
-    else{start-=(e.offsetX-o)/s;moved+=Math.abs(e.offsetX-o);pts.set(e.pointerId,e.offsetX);clamp();hover=Math.floor(start+e.offsetX/s)}}drawPx()};
-el.onpointerup=el.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type==='pointerup'&&moved<5&&P&&res&&res.trades.length){const s=(el.clientWidth-60)/span,i=start+e.offsetX/s,q=res.trades.reduce((m,t)=>Math.abs(t.i-i)<Math.abs(m.i-i)?t:m);if(Math.abs(q.i-i)<=Math.max(2,8/s)){P.sel=q;drawPx()}}};
-el.onpointerleave=()=>{hover=null;drawPx()};
+    else{start-=(e.offsetX-o)/s;moved+=Math.abs(e.offsetX-o);pts.set(e.pointerId,e.offsetX);clamp();hover=Math.floor(start+e.offsetX/s)}}hot=o==null?near(e):null;el.style.cursor=hot?'pointer':'';drawPx()};
+el.onpointerup=el.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type==='pointerup'&&moved<5&&P&&res&&res.trades.length){const m=near(e),s=(el.clientWidth-60)/span,i=start+e.offsetX/s;
+  if(m){P.sel=m.t;hot=m}else{hot=null;const q=res.trades.reduce((m,t)=>Math.abs(t.i-i)<Math.abs(m.i-i)?t:m);if(Math.abs(q.i-i)<=Math.max(2,8/s))P.sel=q}drawPx()}};
+el.onpointerleave=e=>{hover=null;if(e.pointerType!=='touch')hot=null;drawPx()};
 
 /* ---- bấm ---- */
 $('ctf').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===tf)return;tf=b.dataset.k;press();$('crisk').value=DEF.crisk;run()};
 for(const k of Object.keys(DEF)){$(k).addEventListener('input',hint);$(k).addEventListener('change',run)}
 $('crun').onclick=run;
 $('cdef').onclick=()=>{for(const k of OPT)$(k).value=DEF[k];run()};
-$('ctrades').onclick=e=>{const b=e.target.closest('tr[data-i]');if(!b)return;const t=res.sorted[+b.dataset.i];$('cpxcard').open=true;P.sel=t;span=Math.max(150,Math.min(600,((t.sales.length?t.sales[t.sales.length-1].i:res.bars.c.length)-t.i)*1.5));start=t.i-span*.2;clamp();drawPx();$('cpx').scrollIntoView({block:'center'})};
+$('ctrades').onclick=e=>{const b=e.target.closest('tr[data-i]');if(!b)return;const t=res.sorted[+b.dataset.i];$('cpxcard').open=true;hot=null;P.sel=t;span=Math.max(150,Math.min(600,((t.sales.length?t.sales[t.sales.length-1].i:res.bars.c.length)-t.i)*1.5));start=t.i-span*.2;clamp();drawPx();$('cpx').scrollIntoView({block:'center'})};
 /* bảng sao chép có đủ cột hơn bảng trên màn hình */
 $('ccopy').onclick=()=>{if(!res)return;const t=res.bars.t,f=v=>vn(v,2),txt=[['Chiều','Nến vào (UTC)','Điểm vào','Giá vào','Cắt lỗ','Số BTC','Nến thoát cuối (UTC)','Lý do thoát cuối','Kết quả (R)','Lãi/lỗ (USD)'],...res.sorted.map(x=>{const z=x.sales[x.sales.length-1];return[side(x),when(t[x.i]),NAME[x.kind],f(x.e),f(x.sl),vn(x.q0,x.q0<100?5:2),x.open?'đang giữ':when(t[z.i]),x.open?'':C.why(res.tf,z.rule),f(x.R),f(x.pnl)]})].map(r=>r.join('\t')).join('\n'),say=t=>{$('ccopy').textContent=t;setTimeout(()=>$('ccopy').textContent='Sao chép đầy đủ',2500)};
   try{navigator.clipboard.writeText(txt).then(()=>say('Đã sao chép'),()=>say('Trình duyệt không cho sao chép'))}catch(e){say('Trình duyệt không cho sao chép')}};

@@ -31,8 +31,16 @@ NÊN BIẾT
 - Không dùng GitHub vẫn được: cài Python, mở cửa sổ lệnh trong thư mục này, gõ  python cong-cu/cap_nhat_gia.py
   rồi đưa thư mục data lên chỗ đang để trang. Cách này phải tự chạy mỗi lần.
 
+GIÁ COIN (tab Coin)
+- Chạy riêng với giá cổ phiếu, hai lần mỗi ngày khoảng 8:07 và 12:37, cả cuối tuần. Lấy nến 1 giờ BTC/USD từ API công khai của Bitstamp,
+  không được thì lấy từ kho github.com/ff137/bitstamp-btcusd-minute-data. Bên này lỗi không ảnh hưởng bên kia.
+- Giá mới nằm ở data/coin/btc-moi.json trong kho. Tab Coin đọc thẳng file đó nên không phải đưa trang lên lại.
+- Chỉ ghi nến đã đóng. Hai file btc-1d.json và btc-1h.json là giá cũ, không đổi, đừng xoá.
+
 QUYỀN DÙNG DỮ LIỆU
 - Giá lấy từ trang tải dữ liệu công khai của CafeF: https://cafef.vn/du-lieu/du-lieu-download.chn
   Trang này không ghi cho phép hay cấm đăng lại dữ liệu trên trang khác; bản quyền ghi là của VCCorp.
   Trước khi quảng bá trang rộng rãi, nên hỏi CafeF qua mục "Liên hệ dữ liệu" ở cuối trang đó.
 - GitHub Pages miễn phí không dành cho trang bán hàng hoặc bán dịch vụ. Nếu trang thu phí thì dùng chỗ lưu trữ khác.
+- Giá BTC trước 07/01/2025 lấy từ bộ "Bitcoin Historical Data" của Zielak (mczielinski) trên Kaggle, giấy phép CC BY-SA 4.0; từ đó đến 31/12/2026
+  từ kho ff137/bitstamp-btcusd-minute-data, giấy phép CC BY 4.0. Được dùng lại nếu ghi nguồn, nên đừng xoá dòng nguồn ở cuối tab Coin.

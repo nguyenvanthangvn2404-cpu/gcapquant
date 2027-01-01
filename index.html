@@ -14,12 +14,12 @@
 <meta property="og:url" content="https://nguyenvanthangvn2404-cpu.github.io/gcapquant/">
 <meta property="og:image" content="https://nguyenvanthangvn2404-cpu.github.io/gcapquant/data/chia-se.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=3112d">
+<link rel="stylesheet" href="style.css?v=0101b">
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#robot"><span class="lt">GCAP<span>Quant</span></span><small>Đầu tư có kỷ luật · Tích sản bền vững</small></a>
-  <nav><a href="#robot" data-v="robot">Chiến lược</a><a href="#backtest" data-v="backtest">Chạy thử</a><a href="#mua-gom" data-v="mua-gom">Mua gom</a><a href="#du-lieu" data-v="du-lieu">Dữ liệu</a></nav>
+  <nav><a href="#robot" data-v="robot">Chiến lược</a><a href="#backtest" data-v="backtest">Chạy thử</a><a href="#coin" data-v="coin">Coin</a><a href="#mua-gom" data-v="mua-gom">Mua gom</a><a href="#du-lieu" data-v="du-lieu">Dữ liệu</a></nav>
 </div></header>
 <main class="wrap">
 
@@ -102,6 +102,60 @@
       <div class="scroll tall"><table id="cit"></table></div>
       <p class="hint">Lãi mỗi năm lấy sẵn từ lần chạy vừa rồi, là mức của quá khứ. Sau này có thể thấp hơn nhiều, nên thử cả mức thấp hơn. Phép tính coi như năm nào cũng lãi đều, còn thực tế có năm lãi, năm lỗ.</p></details></div>
     <p class="hint">Kết quả tính trên giá cũ, chưa phải giao dịch bằng tiền thật và không phải khuyến nghị đầu tư. Làm theo có thể thua nhiều lệnh liền, nhiều mã cùng giảm một lúc. Chọn mã khi đã biết giá sau đó thì kết quả đẹp hơn thực tế.</p>
+  </div>
+</section>
+
+<section id="v-coin" hidden>
+  <div class="phead"><h1>Chạy thử giao dịch BTC</h1><p>Mua bán theo quy tắc, tính trên giá đã qua.</p></div>
+  <p class="cnote">Bản nháp nghiên cứu, chưa nên dùng tiền thật.</p>
+  <div class="card cform">
+    <div class="cseg" id="ctf" role="group" aria-label="Xét mua bán theo">
+      <button type="button" data-k="1d" aria-pressed="true"><b>Nến ngày</b><span>xét mỗi ngày</span></button>
+      <button type="button" data-k="1h" aria-pressed="false"><b>Nến 1 giờ</b><span>xét mỗi giờ</span></button>
+    </div>
+    <label class="f">Số tiền (USD)<input id="ccap" type="number" inputmode="decimal" min="1" step="100" value="10000"></label>
+    <label class="f">Bắt đầu từ<input id="cstart" type="date" value="2016-01-01"></label>
+  </div>
+  <p id="cmsg" class="cmsg" role="status"></p>
+  <button type="button" id="crun" class="primary" hidden>Thử lại</button>
+  <div id="cout" hidden>
+    <div class="card cres">
+      <div>
+        <p id="clead" class="clead"></p>
+        <table id="ccmp" class="ccmp"></table>
+        <div id="cwhy" class="cwhy"></div>
+      </div>
+      <div class="cchart">
+        <div id="ceqv" class="read"></div><canvas id="ceq" height="300" role="img"></canvas>
+      </div>
+    </div>
+    <details class="card more" id="cpxcard"><summary>Biểu đồ giá, điểm mua và bán</summary>
+      <div class="bar"><button type="button" data-y="1">1 năm</button><button type="button" data-y="5">5 năm</button><button type="button" id="cza">Tất cả</button><button type="button" id="czo" aria-label="Thu nhỏ">−</button><button type="button" id="czi" aria-label="Phóng to">+</button></div>
+      <div id="cohlc" class="read"></div><canvas id="cpx" height="400" role="img"></canvas>
+      <p class="legend"><span><b class="m1">▲</b> mua</span> <span><b class="m4">▼</b> bán, kèm phần đã bán</span> <span><i style="--c:#2f80c9"></i>EMA 34</span> <span><i style="--c:#e07b00"></i>EMA 89</span> <span><i style="--c:#7b4fa0"></i>EMA 200</span></p></details>
+    <details class="card more"><summary>Danh sách lệnh</summary><p class="hint">Bấm một lệnh để xem trên biểu đồ. Lãi, lỗ tính bằng USD. Giờ ghi theo UTC, cộng 7 ra giờ Việt Nam.</p><div class="ctall"><table id="ctrades" class="ctab"></table></div><div class="bar cend"><button type="button" id="ccopy">Sao chép đầy đủ</button></div></details>
+    <details class="card more"><summary>Lãi lỗ từng năm</summary><div><table id="cyears" class="ctab"></table></div></details>
+    <details class="card more"><summary>Chỉ số khác</summary><dl id="ckv" class="ckv"></dl><p class="hint">R là số tiền dự tính mất nếu lệnh bị cắt lỗ. Lãi 3R là lãi gấp 3 lần số đó. Các số đã trừ phí và trượt giá, chưa tính thuế.</p></details>
+    <details class="card more" id="copts"><summary>Mức rủi ro và phí <span id="coptstate"></span></summary>
+      <div class="copt">
+        <label class="f">Rủi ro mỗi lệnh (%)<input id="crisk" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="1.5"></label>
+        <label class="f">Tiền lãi<select id="ccomp"><option value="1">Dùng để mua tiếp</option><option value="0">Để riêng</option></select></label>
+        <label class="f">Phí mỗi lần (%)<input id="cfee" type="number" inputmode="decimal" min="0" max="5" step="0.01" value="0.1"></label>
+        <label class="f">Trượt giá mỗi lần (%)<input id="cslip" type="number" inputmode="decimal" min="0" max="5" step="0.01" value="0.05"></label>
+      </div>
+      <p class="hint">Trượt giá là phần mua đắt hơn, bán rẻ hơn giá trên bảng. Phí và trượt giá đang là số giả định, nên thay bằng mức của sàn bạn dùng.</p>
+      <button type="button" id="cdef">Trở về mặc định</button></details>
+    <details class="card more"><summary>Quy tắc mua bán</summary>
+      <ol class="steps">
+        <li><b>Chờ giá tăng rõ</b><span>Giá nằm trên cả ba đường trung bình EMA 34, 89, 200 và mây Kumo.</span></li>
+        <li><b>Mua khi giá lùi lại</b><span>Đợi giá về chạm một đường trung bình hoặc mây Kumo mới mua.</span></li>
+        <li><b>Đặt sẵn giá cắt lỗ</b><span>Mua bao nhiêu là tính sao cho bị cắt lỗ thì mất khoảng 1,5% vốn.</span></li>
+        <li><b>Có lãi thì bán dần</b><span>Lãi bằng mức rủi ro bán 10%, tăng 30% bán thêm 20%, tăng 50% bán thêm 20%.</span></li>
+        <li><b>Giữ phần còn lại</b><span>Đang lãi mà giá đóng cửa dưới EMA 89 quá 4% thì bán hết.</span></li>
+      </ol>
+      <details class="adv"><summary>Xem đầy đủ</summary><div id="crules" class="rules"></div></details></details>
+    <p class="hint">Tính trên giá cũ, không phải khuyến nghị đầu tư. Giá coin lên xuống rất mạnh, có thể mất phần lớn tiền bỏ vào. Bộ quy tắc mới thử trên BTC nên chưa có coin khác.</p>
+    <p class="hint"><span id="csrc"></span> Nguồn: <a href="https://www.kaggle.com/datasets/mczielinski/bitcoin-historical-data" rel="noopener">Zielak (mczielinski), Bitcoin Historical Data, Kaggle</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>), <a href="https://github.com/ff137/bitstamp-btcusd-minute-data" rel="noopener">ff137/bitstamp-btcusd-minute-data</a> (CC BY 4.0) và Bitstamp, đã gộp thành nến giờ và nến ngày. Trang không liên kết với Bitstamp.</p>
   </div>
 </section>
 
@@ -206,8 +260,11 @@
 <script src="robots/ema-kumo-may.js?v=3112d"></script>
 <script src="js/core.js?v=3112d"></script>
 <script src="js/dca.js?v=3112d"></script>
-<script src="js/ui.js?v=3112d"></script>
+<script src="robots/coin-ema.js?v=0101b"></script>
+<script src="js/ui.js?v=0101b"></script>
 <script src="js/home.js?v=3112d"></script>
-<script>if((window.Core||{}).V!=='3112d')document.getElementById('msg').textContent='Trang đang được cập nhật. Đợi vài phút rồi tải lại.'</script>
+<script src="js/coin.js?v=0101b"></script>
+<script>if((window.Core||{}).V!=='3112d')document.getElementById('msg').textContent='Trang đang được cập nhật. Đợi vài phút rồi tải lại.'
+if(!window.COIN||!window.Coin)document.getElementById('cmsg').textContent='Phần Coin đang được đưa lên. Đợi vài phút rồi tải lại trang.'</script>
 </body>
 </html>

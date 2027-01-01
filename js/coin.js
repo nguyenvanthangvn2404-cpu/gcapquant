@@ -2,8 +2,9 @@
 window.COIN=(function(){
 const $=id=>document.getElementById(id),C=window.Coin;
 if(!$('v-coin')||!C)return{open(){}};
-const DAY=86400,H=3600,DEF={ccap:'10000',cstart:'2016-01-01',crisk:'1.5',ccomp:'1',cfee:'0.1',cslip:'0.05'};
+const DAY=86400,H=3600,DEF={ccap:'10000',cstart:'2016-01-01',crisk:'1.5',ccomp:'1',cfee:'0.05',cslip:'0.05'};
 const cl='01'; /* trang chỉ dùng bộ EMA 34, 89, 200 */
+const RK=k=>String(C.RUI_RO[k]); /* rủi ro mặc định khác nhau giữa hai khung */
 let tf='1d',res=null,runNo=0,busy=false;
 /* ---- chữ và số ---- */
 const vn=(v,n=0,s)=>(Math.abs(v)*10**n<.5&&(v=0),s&&v>0?'+':'')+v.toLocaleString('vi-VN',{minimumFractionDigits:n,maximumFractionDigits:n});
@@ -11,8 +12,7 @@ const pc=(v,n=1,s)=>vn(v*100,n,s)+'%',cls=v=>v>=0?'up':'down';
 const usd=(v,s)=>Math.abs(v)>=1e9?vn(v/1e9,2,s)+' tỷ USD':Math.abs(v)>=1e6?vn(v/1e6,2,s)+' triệu USD':vn(v,Math.abs(v)<100?2:0,s)+' USD';
 const p2=x=>String(x).padStart(2,'0'),day=t=>{const d=new Date(t*1e3);return`${p2(d.getUTCDate())}/${p2(d.getUTCMonth()+1)}/${d.getUTCFullYear()}`};
 const when=t=>day(t)+(res&&res.tf==='1h'?` ${p2(new Date(t*1e3).getUTCHours())}:00`:''),num=v=>String(v).replace('.',',');
-const NAME={'BUY-NHANH':'EMA 34','BUY-GIUA':'EMA 89','BUY-CHAM':'EMA 200','BUY-MAY-1':'mây Kumo','BUY-MAY-2':'đáy mây Kumo'};
-const WHY={'SELL-1':'chạm cắt lỗ','SELL-2':'lãi bằng 1R','SELL-3':'lãi 30%','SELL-4':'lãi 50%','SELL-5':'giá xuống dưới EMA 89'};
+const NAME=C.NAME,side=q=>q.d>0?'Long':'Short';
 
 /* ---- giá ---- */
 /* file ghi chênh lệch so với nến trước, tính bằng cent, để nhẹ; các nến nối nhau liên tục nên chỉ cần giờ của nến đầu */
@@ -40,14 +40,15 @@ async function calc(tf,cl,cfg){
   const[d,s]=tf==='1d'?[await bars('1d')]:await Promise.all([bars('1d'),bars('1h')]),b=s||d;
   const first=Math.max(b.t[C.WARM],d.t[C.WARM]+(s?DAY:0)),start=Math.max(cfg.start,first);
   if(start>b.t[b.t.length-1])throw new Error(`Giá mới có tới ${day(b.t[b.t.length-1])}. Chọn ngày bắt đầu sớm hơn.`);
-  const r=C.walk(b,Object.assign({},cfg,{cl,K:1,start,allow:s?C.dayFilter(b,d,cl):null})),base=b.c[r.at[0]]*(1+cfg.fee+cfg.slip),hold=r.at.map(i=>cfg.capital/base*b.c[i]);
+  const r=C.walk(b,Object.assign({},cfg,{start})),base=b.c[r.at[0]]*(1+cfg.fee+cfg.slip),hold=r.at.map(i=>cfg.capital/base*b.c[i]);
   const w=r.trades.filter(t=>t.R>0),l=r.trades.filter(t=>!(t.R>0)),av=a=>a.reduce((x,t)=>x+t.R,0)/a.length;
   return Object.assign(r,{tf,cl,cfg,bars:b,clamp:cfg.start<first?first:0,hold,s:stats(b,r.at,r.eq,cfg.capital),sh:stats(b,r.at,hold,cfg.capital),win:r.trades.length?w.length/r.trades.length:NaN,rr:w.length&&l.length?av(w)/-av(l):NaN,wR:av(w),lR:av(l),avg:av(r.trades)})}
 
 /* ---- ô nhập ---- */
-const store={get(){try{return JSON.parse(localStorage.getItem('gqc'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('gqc',JSON.stringify(v))}catch(e){}}};
+const store={get(){try{return JSON.parse(localStorage.getItem('gqc2'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('gqc2',JSON.stringify(v))}catch(e){}}};
 const OPT=['crisk','ccomp','cfee','cslip'];
-function press(){for(const b of $('ctf').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.k===tf)}
+function steps0(){$('csteps').innerHTML=C.STEPS[tf].map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}
+function press(){DEF.crisk=RK(tf);steps0();for(const b of $('ctf').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.k===tf)}
 function hint(){$('coptstate').textContent=OPT.every(k=>$(k).value!==''&&+$(k).value===+DEF[k])?'':'(đã sửa)'}
 function read(){
   const cap=+$('ccap').value,risk=+$('crisk').value/100,fee=+$('cfee').value/100,slip=+$('cslip').value/100,start=Date.parse($('cstart').value+'T00:00:00Z')/1e3,more=t=>{$('copts').open=true;return t},blank=k=>$(k).value.trim()==='';
@@ -77,21 +78,23 @@ function show(){
   $('clead').innerHTML=`Bỏ vào <b>${usd(cfg.capital)}</b> từ ${day(t0)}, tới ${day(t1)} thành:`;
   $('ccmp').innerHTML=`<thead><tr><th></th><th><i style="--c:#0f7a5c"></i>Theo quy tắc</th><th><i style="--c:#2f80c9"></i>Mua rồi giữ</th></tr></thead><tbody><tr class="big">${cell(['Số tiền',big(s.end),big(sh.end)])}</tr>`
     +[[brief?'Lãi, lỗ':'Lãi mỗi năm',pc(brief?s.total:s.cagr),pc(brief?sh.total:sh.cagr)],...(s.y3&&sh.y3?[['Tổng 3 năm qua',pc(s.y3.r),pc(sh.y3.r)]]:[]),['Giảm sâu nhất',pc(s.dd),pc(sh.dd)]].map(x=>`<tr>${cell(x)}</tr>`).join('')+'</tbody>';
-  $('cwhy').innerHTML=(!n?['Chưa có lệnh mua nào trong thời gian này nên tiền vẫn nguyên. Thử chọn ngày bắt đầu sớm hơn.']
-    :[`Mỗi lệnh dùng khoảng ${pc(mean(q=>q.part),0)} vốn. Tính cả lúc chờ, bình quân ${pc(r.expo,0)} vốn nằm ở BTC${r.expo<.5?', còn lại là tiền mặt nên lãi hay lỗ đều nhỏ hơn mức lên xuống của BTC':''}.`,top2(),brief?'Chưa đủ một năm nên kết quả còn nhờ nhiều vào may rủi.':n<30?`Mới có ${n} lệnh, chưa đủ nhiều để tin chắc.`:'']).filter(Boolean).map(x=>`<p>${x}</p>`).join('');
+  $('cwhy').innerHTML=(!n?['Chưa có lệnh nào trong thời gian này nên tiền vẫn nguyên. Thử chọn ngày bắt đầu sớm hơn.']
+    :[`Mỗi lệnh dùng khoảng ${pc(mean(q=>q.part),0)} vốn. Tính cả lúc chờ, bình quân giá trị lệnh đang giữ bằng ${pc(r.expo,0)} vốn${r.expo<.5?', nên lãi hay lỗ đều nhỏ hơn mức lên xuống của BTC':''}.`,top2(),sides(),brief?'Chưa đủ một năm nên kết quả còn nhờ nhiều vào may rủi.':n<30?`Mới có ${n} lệnh, chưa đủ nhiều để tin chắc.`:'']).filter(Boolean).map(x=>`<p>${x}</p>`).join('');
   /* các phần gập */
   const f=x=>vn(x,2),open=trades.filter(x=>x.open).length,worst=x=>{const y=x.yr.reduce((m,y)=>y.r<m.r?y:m);return`${pc(y.r)} (${y.y})`};
-  $('ckv').innerHTML=[['Số lệnh',vn(n)+(open?`, đang giữ ${open}`:'')],['Lệnh có lãi',n?pc(r.win):'–'],['Lệnh lãi so với lệnh lỗ',isNaN(r.rr)?'–':`gấp ${f(r.rr)} lần`],['Bình quân mỗi lệnh',n?vn(r.avg,2,1)+'R':'–'],['Giá cắt lỗ cách giá mua, bình quân',n?pc(mean(q=>1-q.sl/q.e)):'–'],['Thời gian có giữ BTC',pc(r.busy,0)],['Năm giảm nhiều nhất',worst(s)]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('ckv').innerHTML=[['Số lệnh',vn(n)+(open?`, đang giữ ${open}`:'')],['Lệnh có lãi',n?pc(r.win):'–'],['Lệnh lãi so với lệnh lỗ',isNaN(r.rr)?'–':`gấp ${f(r.rr)} lần`],['Bình quân mỗi lệnh',n?vn(r.avg,2,1)+'R':'–'],['Giá cắt lỗ cách giá vào, bình quân',n?pc(mean(q=>Math.abs(1-q.sl/q.e))):'–'],['Thời gian có giữ lệnh',pc(r.busy,0)],['Năm giảm nhiều nhất',worst(s)]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
   const Y=x=>new Date(x*1e3).getUTCFullYear(),part=y=>(y===Y(t0)&&day(t0).slice(0,5)!=='01/01'?` <small>từ ${day(t0).slice(0,5)}</small>`:'')+(y===Y(t1)&&day(t1).slice(0,5)!=='31/12'?` <small>tới ${day(t1).slice(0,5)}</small>`:'');
   $('cyears').innerHTML=`<thead><tr>${cell(['Năm','Theo quy tắc','Mua rồi giữ'],'th')}</tr></thead><tbody>`+s.yr.map((y,i)=>`<tr><td>${y.y}${part(y.y)}</td><td class="${cls(y.r)}">${pc(y.r)}</td><td class="${cls(sh.yr[i].r)}">${pc(sh.yr[i].r)}</td></tr>`).reverse().join('')+'</tbody>';
   r.sorted=trades.slice().reverse();
-  $('ctrades').innerHTML=n?`<thead><tr>${cell(['Mua','Giá mua','Bán hết','Lãi, lỗ'],'th')}</tr></thead><tbody>`+r.sorted.map((x,i)=>{const z=x.sales[x.sales.length-1];return`<tr data-i="${i}"><td>${dm(t[x.i])}<small>${hour(t[x.i])} ${NAME[x.kind]}</small></td><td>${vn(x.e)}</td><td>${x.open?'đang giữ':dm(t[z.i])}<small>${x.open?'':`${hour(t[z.i])} ${z.rule==='SELL-5'?'dưới EMA 89':'cắt lỗ'}`}</small></td><td class="${cls(x.pnl)}">${vn(x.pnl,cfg.capital<1000?2:0,1)}<small>${vn(x.R,2,1)}R</small></td></tr>`}).join('')+'</tbody>':'<tbody><tr><td>Chưa có lệnh nào.</td></tr></tbody>';
+  $('ctrades').innerHTML=n?`<thead><tr>${cell(['Vào lệnh','Giá vào','Thoát hết','Lãi, lỗ'],'th')}</tr></thead><tbody>`+r.sorted.map((x,i)=>{const z=x.sales[x.sales.length-1];return`<tr data-i="${i}"><td>${dm(t[x.i])}<small>${hour(t[x.i])} <b class="${x.d>0?'up':'down'}">${side(x)}</b>${r.tf==='1h'?'':' '+NAME[x.kind]}</small></td><td>${vn(x.e)}</td><td>${x.open?'đang giữ':dm(t[z.i])}<small>${x.open?'':`${hour(t[z.i])} ${C.why(r.tf,z.rule).replace('chạm ','')}`}</small></td><td class="${cls(x.pnl)}">${vn(x.pnl,cfg.capital<1000?2:0,1)}<small>${vn(x.R,2,1)}R</small></td></tr>`}).join('')+'</tbody>':'<tbody><tr><td>Chưa có lệnh nào.</td></tr></tbody>';
   /* đường vốn: nến 1 giờ có gần 100 nghìn nến nên chỉ vẽ nến cuối mỗi ngày */
   r.plot=[];for(let i=0;i<r.at.length;i++)if(r.tf==='1d'||i===r.at.length-1||t[r.at[i]]%DAY===DAY-H)r.plot.push(i);
   $('ceq').setAttribute('aria-label',`Biểu đồ số tiền từ ${day(t0)} đến ${day(t1)}: theo quy tắc còn ${usd(s.end)}, mua rồi giữ BTC còn ${usd(sh.end)}.`);
   P={sel:trades[n-1]||null};span=150;start=r.bars.c.length;clamp();
-  $('cpx').setAttribute('aria-label',`Biểu đồ giá BTC, ${n} lệnh mua, giá cuối ${vn(r.bars.c[r.bars.c.length-1])} USD.`);
+  $('cpx').setAttribute('aria-label',`Biểu đồ giá BTC, ${n} lệnh, giá cuối ${vn(r.bars.c[r.bars.c.length-1])} USD.`);
   drawEq();drawPx()}
+/* long và short, chiều nào làm ra tiền */
+function sides(){const f=d=>res.trades.filter(t=>t.d===d),a=f(1),b=f(-1),m=q=>q.reduce((s,t)=>s+t.pnl,0),g=(k,q)=>`${k} ${vn(q.length)} lệnh, ${m(q)<0?'lỗ':'lãi'} ${usd(Math.abs(m(q)))}`;return a.length&&b.length?`${g('Long',a)}. ${g('Short',b)}.`:''}
 /* kết quả có dựa vào vài lệnh không */
 function top2(){const R=res.trades.map(t=>t.R).sort((a,b)=>b-a),sum=R.reduce((a,b)=>a+b,0);return R.length>4&&sum>0&&sum-R[0]-R[1]<0?`Toàn bộ phần lãi đến từ 2 lệnh tốt nhất trong ${R.length} lệnh.`:''}
 
@@ -130,7 +133,7 @@ function drawPx(){
   for(let i=a;i<b;i+=k){let H_=B.h[i],L_=B.l[i];const e=Math.min(b,i+k)-1;for(let j=i+1;j<=e;j++){if(B.h[j]>H_)H_=B.h[j];if(B.l[j]<L_)L_=B.l[j]}const O=B.o[i],c=B.c[e],up=c>=O;x.strokeStyle=x.fillStyle=up?'#139a75':'#d0453a';x.lineWidth=1;x.beginPath();x.moveTo(X(i),Y(H_));x.lineTo(X(i),Y(L_));x.stroke();const w=Math.max(1,s*k*.7);x.fillRect(X(i)-w/2,Y(Math.max(O,c)),w,Math.max(1,Math.abs(Y(O)-Y(c))))}
   const m=Math.ceil((b-a)/k);for(const[q,c]of[['fast','#2f80c9'],['mid','#e07b00'],['slow','#7b4fa0']])line(x,m,j=>X(a+j*k),j=>Y(I[q][a+j*k]),c,1.3);
   const tri=(px,py,dir,c,z)=>{x.fillStyle=c;x.beginPath();x.moveTo(px,py);x.lineTo(px-z,py+dir*z*1.6);x.lineTo(px+z,py+dir*z*1.6);x.fill()},q=P.sel;
-  for(const t of res.trades)if(t.i>=a&&t.i<b)tri(X(t.i),Y(B.l[t.i])+4,1,'#0f7a5c',t===q?8:5);
+  for(const t of res.trades)if(t.i>=a&&t.i<b)t.d>0?tri(X(t.i),Y(B.l[t.i])+4,1,'#0f7a5c',t===q?8:5):tri(X(t.i),Y(B.h[t.i])-4,-1,'#c2261a',t===q?8:5);
   /* mũi tên bán kèm phần trăm; chỗ quá dày thì chỉ ghi phần trăm của lệnh đang chọn */
   const placed=[],font=x.font,many=s<2.5;x.textAlign='center';
   for(const t of res.trades){const on=t===q;for(const z of t.sales){if(z.i<a||z.i>=b)continue;const z0=on?7:5,text=on||!many,tall=z0*1.6+(text?13:2);let py=Y(B.h[z.i])-4;
@@ -141,7 +144,7 @@ function drawPx(){
   x.restore();const i=hover!=null&&hover>=a&&hover<b?hover:b-1;
   /* rê vào nến nào thì đọc nến đó, còn lại nói về lệnh đang chọn */
   $('cohlc').textContent=hover!=null&&i===hover?`${when(B.t[i])}: mở ${vn(B.o[i])}, cao ${vn(B.h[i])}, thấp ${vn(B.l[i])}, đóng ${vn(B.c[i])}`
-    :q?`Lệnh mua ${when(B.t[q.i])} giá ${vn(q.e)}, đặt cắt lỗ ${vn(q.sl)}, ${q.open?'đang giữ, tạm':`bán hết ${when(B.t[q.sales[q.sales.length-1].i])},`} ${q.pnl<0?'lỗ':'lãi'} ${usd(Math.abs(q.pnl))}`:''}
+    :q?`Lệnh ${side(q).toLowerCase()} ${when(B.t[q.i])} giá ${vn(q.e)}, đặt cắt lỗ ${vn(q.sl)}, ${q.open?'đang giữ, tạm':`thoát hết ${when(B.t[q.sales[q.sales.length-1].i])},`} ${q.pnl<0?'lỗ':'lãi'} ${usd(Math.abs(q.pnl))}`:''}
 function zoom(k,at){const i=start+at*span;span*=k;clamp();start=i-at*span;clamp();drawPx()}
 $('czi').onclick=()=>P&&zoom(.6,.5);$('czo').onclick=()=>P&&zoom(1.7,.5);$('cza').onclick=()=>{if(!P)return;start=0;span=res.bars.c.length;drawPx()};
 for(const b of $('cpxcard').querySelectorAll('[data-y]'))b.onclick=()=>{if(!P||!res)return;span=Math.round(b.dataset.y*365.25*(res.tf==='1h'?24:1));start=res.bars.c.length;clamp();drawPx()};
@@ -155,13 +158,13 @@ el.onpointerup=el.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type==='point
 el.onpointerleave=()=>{hover=null;drawPx()};
 
 /* ---- bấm ---- */
-$('ctf').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===tf)return;tf=b.dataset.k;press();run()};
+$('ctf').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===tf)return;tf=b.dataset.k;press();$('crisk').value=DEF.crisk;run()};
 for(const k of Object.keys(DEF)){$(k).addEventListener('input',hint);$(k).addEventListener('change',run)}
 $('crun').onclick=run;
 $('cdef').onclick=()=>{for(const k of OPT)$(k).value=DEF[k];run()};
 $('ctrades').onclick=e=>{const b=e.target.closest('tr[data-i]');if(!b)return;const t=res.sorted[+b.dataset.i];$('cpxcard').open=true;P.sel=t;span=Math.max(150,Math.min(600,((t.sales.length?t.sales[t.sales.length-1].i:res.bars.c.length)-t.i)*1.5));start=t.i-span*.2;clamp();drawPx();$('cpx').scrollIntoView({block:'center'})};
 /* bảng sao chép có đủ cột hơn bảng trên màn hình */
-$('ccopy').onclick=()=>{if(!res)return;const t=res.bars.t,f=v=>vn(v,2),txt=[['Nến mua (UTC)','Điểm mua','Giá mua','Cắt lỗ','Số BTC','Nến bán cuối (UTC)','Lý do bán cuối','Kết quả (R)','Lãi/lỗ (USD)'],...res.sorted.map(x=>{const z=x.sales[x.sales.length-1];return[when(t[x.i]),NAME[x.kind],f(x.e),f(x.sl),vn(x.q0,x.q0<100?5:2),x.open?'đang giữ':when(t[z.i]),x.open?'':WHY[z.rule],f(x.R),f(x.pnl)]})].map(r=>r.join('\t')).join('\n'),say=t=>{$('ccopy').textContent=t;setTimeout(()=>$('ccopy').textContent='Sao chép đầy đủ',2500)};
+$('ccopy').onclick=()=>{if(!res)return;const t=res.bars.t,f=v=>vn(v,2),txt=[['Chiều','Nến vào (UTC)','Điểm vào','Giá vào','Cắt lỗ','Số BTC','Nến thoát cuối (UTC)','Lý do thoát cuối','Kết quả (R)','Lãi/lỗ (USD)'],...res.sorted.map(x=>{const z=x.sales[x.sales.length-1];return[side(x),when(t[x.i]),NAME[x.kind],f(x.e),f(x.sl),vn(x.q0,x.q0<100?5:2),x.open?'đang giữ':when(t[z.i]),x.open?'':C.why(res.tf,z.rule),f(x.R),f(x.pnl)]})].map(r=>r.join('\t')).join('\n'),say=t=>{$('ccopy').textContent=t;setTimeout(()=>$('ccopy').textContent='Sao chép đầy đủ',2500)};
   try{navigator.clipboard.writeText(txt).then(()=>say('Đã sao chép'),()=>say('Trình duyệt không cho sao chép'))}catch(e){say('Trình duyệt không cho sao chép')}};
 $('cpxcard').addEventListener('toggle',()=>{if($('cpxcard').open)drawPx()});
 addEventListener('resize',()=>{drawEq();drawPx()});
@@ -170,7 +173,7 @@ $('crules').innerHTML=C.RULES.map(([h,l])=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x
 /* chỉ tải giá khi người xem mở tab này */
 let opened=false;
 function open(){if(!opened){opened=true;run()}else{drawEq();drawPx()}}
-const v=store.get();for(const k of Object.keys(DEF))if(typeof v[k]==='string'&&v[k])$(k).value=v[k];if(v.tf==='1h')tf='1h';press();hint();window.VDATE&&VDATE();
+const v=store.get();if(v.tf==='1h')tf='1h';$('crisk').value=RK(tf);for(const k of Object.keys(DEF))if(typeof v[k]==='string'&&v[k])$(k).value=v[k];press();hint();window.VDATE&&VDATE();
 if(!$('v-coin').hidden)open();
 return{open}
 })();

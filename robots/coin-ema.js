@@ -12,6 +12,7 @@
 const NGAY={
   long: true,            // cho phép mua lên
   short: true,           // cho phép bán khống
+  hai_chieu: false,      // false: đang giữ long thì không mở short và ngược lại; true: được giữ cả hai
   nhip_manh: 10,         // giá phải đi cách EMA 34 ít nhất bấy nhiêu % mới chờ lệnh
   loc_nhieu: 5,          // phải vượt EMA 200 hơn bấy nhiêu % khi EMA 200 còn chắn phía trước
   xa_thi_cho_ema89: 10,  // EMA 34 cách EMA 89 quá mức này thì chờ vào ở EMA 89
@@ -34,6 +35,7 @@ const NGAY={
 const GIO={
   long: true,            // cho phép mua lên
   short: true,           // cho phép bán khống
+  hai_chieu: false,      // false: đang giữ long thì không mở short và ngược lại; true: được giữ cả hai
   nhip_manh: 3,          // giá phải đi cách EMA 34 ít nhất bấy nhiêu ATR mới chờ lệnh
   vung_vao: 1,           // vào lệnh khi giá quay lại cách EMA 89 bấy nhiêu ATR
   cat_lo: 2.5,           // cắt lỗ nằm bên kia EMA 89 bấy nhiêu ATR
@@ -105,7 +107,7 @@ function walk(s,cfg){
         if(!(z*ae>0)){small++;return true}
         bal-=z*ae*cost;const p={i,kind,d,E:e,Z:sl,e:ae,sl:Math.abs(sl),q0:z,part:z*ae/base,left:1,trail,k:[],pnl:-z*ae*cost,sales:[]};trades.push(p);bought=true;
         if(L[i]<=sl)sell(p,i,1,sl,'SELL-1');else held.push(p);return true};
-      const few=()=>!P.toi_da_lenh||held.filter(p=>p.d===d).length<P.toi_da_lenh; /* long và short tính riêng, được giữ cùng lúc */
+      const few=()=>(P.hai_chieu||!held.some(p=>p.d!==d))&&(!P.toi_da_lenh||held.filter(p=>p.d===d).length<P.toi_da_lenh);
       if(gio){
         const A=x.atr[j],ln=M[j]+P.vung_vao*A;
         if(live&&q.wait&&few()&&L[i]<=ln){q.wait=false;q.need=q.peak;open('BUY-GIUA',ln,M[j]-P.cat_lo*A,true,.3*A)}
@@ -150,7 +152,7 @@ const STEPS={
  '1d':[['Chờ giá đi một nhịp rõ',`Long: giá tăng lên cách ${E1} từ ${n(NGAY.nhip_manh)}%, nằm trên ba đường EMA và mây Kumo. Short: ngược lại.`],['Vào khi giá quay lại',`Đợi giá về chạm một đường EMA hoặc mây Kumo rồi vào theo hướng của nhịp đó.`],['Đặt sẵn giá cắt lỗ',`Cắt lỗ càng xa thì vào càng ít, sao cho mỗi lệnh thua chỉ mất khoảng ${n(RUI_RO['1d'])}% vốn gốc.`],['Có lãi thì thoát dần',`Lãi ${n(NGAY.chot1_R)}R thoát ${n(NGAY.chot1_ban)}%, giá đi ${n(NGAY.chot2_gia)}% thoát ${n(NGAY.chot2_ban)}%, đi ${n(NGAY.chot3_gia)}% thoát ${n(NGAY.chot3_ban)}%.`],['Giữ phần còn lại',`Đang lãi mà giá đóng cửa vượt ngược ${E2} quá ${n(NGAY.thoat_het)}% thì thoát hết.`]],
  '1h':[['Chờ giá đi một nhịp rõ',`Long: giá bật lên cách ${E1} từ ${n(GIO.nhip_manh)} ATR, đóng cửa trên ${E1} và ${E3}. Short: ngược lại.`],['Vào khi giá quay lại',`Đợi giá về gần ${E2} (còn cách ${n(GIO.vung_vao)} ATR)${GIO.vao_ema200?`, về chạm ${E3}`:''}${GIO.vao_may?' hoặc mây Kumo':''} rồi vào theo hướng của nhịp đó.`],['Đặt sẵn giá cắt lỗ',`Cắt lỗ càng xa thì vào càng ít, sao cho mỗi lệnh thua chỉ mất khoảng ${n(RUI_RO['1h'])}% vốn gốc.`],['Có lãi thì thoát dần',`Lãi ${n(GIO.chot1_R)}R thoát ${n(GIO.chot1_ban)}%, ${n(GIO.chot2_R)}R thoát ${n(GIO.chot2_ban)}%, ${n(GIO.chot3_R)}R thoát ${n(GIO.chot3_ban)}%.`],['Giữ phần còn lại',`Đang lãi mà giá đóng cửa vượt ngược ${E3} quá ${n(GIO.thoat_het)} ATR thì thoát hết.`]]};
 const RULES=[
- ['Phạm vi',['Long là mua lên, short là bán khống. Short cần hợp đồng tương lai, nên có thêm phí giữ lệnh và rủi ro bị sàn thanh lý.','Khung ngày và khung 1 giờ chạy độc lập, mỗi khung một tài khoản và một bộ quy tắc riêng. Nến ngày đóng lúc 7:00 sáng giờ Việt Nam.','Long và short được giữ cùng lúc trong một khung. Đang có lệnh chiều này mà chiều kia đủ điều kiện thì vẫn vào.','Tính trên giá giao ngay BTC/USD sàn Bitstamp. Chưa thử trên giá hợp đồng tương lai và coin khác.']],
+ ['Phạm vi',['Long là mua lên, short là bán khống. Short cần hợp đồng tương lai, nên có thêm phí giữ lệnh và rủi ro bị sàn thanh lý.','Khung ngày và khung 1 giờ chạy độc lập, mỗi khung một tài khoản và một bộ quy tắc riêng. Nến ngày đóng lúc 7:00 sáng giờ Việt Nam.',...[['Khung ngày',NGAY],['Khung 1 giờ',GIO]].map(([t,P])=>P.hai_chieu?`${t}: long và short được giữ cùng lúc.`:`${t}: không đánh hai đầu. Đang giữ long thì không mở short, đang giữ short thì không mở long; vẫn nhồi thêm lệnh cùng chiều.`),'Tính trên giá giao ngay BTC/USD sàn Bitstamp. Chưa thử trên giá hợp đồng tương lai và coin khác.']],
  ['Khung ngày: chờ lệnh',[bat(NGAY),`Long: ${E1} trên ${E2}; giá đóng cửa trên ${E1}, ${E3} và mây; giá cao nhất cách ${E1} ít nhất ${n(NGAY.nhip_manh)}%. Nếu ${E3} nằm trên ${E1} thì phải vượt ${E3} hơn ${n(NGAY.loc_nhieu)}%.`,'Short: lật ngược tất cả điều kiện trên.',`Vào lệnh ở ${E1} hoặc ${E2} xong thì phải có đỉnh mới (short là đáy mới) mới chờ tiếp. Huỷ chờ khi đóng cửa vượt ngược ${E2}.`]],
  ['Khung ngày: điểm vào và cắt lỗ',[`${E1}: cắt lỗ cách ${E2} ${n(NGAY.cat_lo_ema34)}%.`,`${E2}: dùng thay ${E1} khi hai đường cách nhau hơn ${n(NGAY.xa_thi_cho_ema89)}%. Cắt lỗ cách ${E2} ${n(NGAY.cat_lo_ema89)}%.`,`${E3}: vùng lớn nên cắt lỗ cố định cách giá vào ${n(NGAY.cat_lo_ema200)}%.`,`Mây Kumo dày hơn ${n(NGAY.may_toi_thieu)}%: vào ở cạnh gần, cắt lỗ cách cạnh xa ${n(NGAY.cat_lo_may_mong)}%. Dày hơn ${n(NGAY.may_day)}%: vào ở cạnh xa, cắt lỗ cách đó ${n(NGAY.cat_lo_may_day)}%.`]],
  ['Khung ngày: thoát lệnh',STEPS['1d'].slice(3).map(a=>a[1])],
@@ -158,6 +160,6 @@ const RULES=[
  ['Khung 1 giờ: điểm vào và cắt lỗ',[`${E2}: vào khi giá còn cách ${n(GIO.vung_vao)} ATR, cắt lỗ bên kia ${E2} ${n(GIO.cat_lo)} ATR.`,...(GIO.vao_ema200?[`${E3}: cắt lỗ cố định cách giá vào ${n(GIO.cat_lo_ema200)}%.`]:[]),...(GIO.vao_may?[`Mây Kumo dày hơn ${n(GIO.may_toi_thieu)} ATR và nằm ngoài cả ba đường EMA: vào ở cạnh gần, cắt lỗ cách cạnh xa ${n(GIO.cat_lo_may_mong)} ATR. Dày hơn ${n(GIO.may_day)} ATR: vào ở cạnh xa, cắt lỗ cách đó ${n(GIO.cat_lo_may_day)} ATR.`]:[])]],
  ['Khung 1 giờ: thoát lệnh',STEPS['1h'].slice(3).map(a=>a[1])],
  ['Chung cho hai khung',['Chạm giá cắt lỗ thì thoát hết. Một nến vừa chạm cắt lỗ vừa chạm chốt lời thì tính là cắt lỗ.','Khối lượng = số tiền chấp nhận mất chia cho khoảng cách từ giá vào tới giá cắt lỗ.',`Nhồi lệnh: có tín hiệu mới là vào thêm, mỗi lệnh một giá cắt lỗ riêng. Số lệnh mỗi chiều: khung ngày ${NGAY.toi_da_lenh||'không giới hạn'}, khung 1 giờ ${GIO.toi_da_lenh||'không giới hạn'}.`,'Hết tiền thì dùng đòn bẩy. Khối lượng khi đó tính trên vốn gốc, không tính trên lãi đang có. Nếu tài sản về 0 thì coi như bị thanh lý và dừng hẳn.',`Phí giữ lệnh long giả định ${n(PHI_DUY_TRI)}% mỗi ngày. Chưa tính thuế và rủi ro bị thanh lý.`]],
- ['Giới hạn cần biết',['Kết quả riêng hai năm 2025 và 2026 là lỗ ở cả hai khung. Chiều short không có lãi tính trên cả kỳ từ 2016.','Nhồi lệnh không giới hạn làm tài khoản giảm sâu hơn. Khung 1 giờ có lúc giữ hơn 10 lệnh cùng lúc; nếu bắt đầu từ đầu năm 2021 thì có lúc mất gần 90% vốn.','Ở khung 1 giờ đừng nâng rủi ro mỗi lệnh lên 1,5%: thử bắt đầu từ các năm 2020 đến 2025 thì năm nào cũng hết sạch vốn.','Khung 1 giờ được chọn sau khi so nhiều phương án trên cùng dữ liệu nên có thể đẹp hơn thực tế.','Kết quả quá khứ không bảo đảm cho tương lai.']]];
+ ['Giới hạn cần biết',['Kết quả riêng hai năm 2025 và 2026 là lỗ ở cả hai khung. Chiều short không có lãi tính trên cả kỳ từ 2016.','Nhồi lệnh không giới hạn làm tài khoản giảm sâu hơn. Khung 1 giờ có lúc giữ hơn 10 lệnh cùng lúc; nếu bắt đầu từ đầu năm 2021 thì có lúc giảm tới 85% so với mức cao nhất.','Ở khung 1 giờ đừng nâng rủi ro mỗi lệnh lên 1,5%: thử bắt đầu từ đầu các năm 2020, 2021, 2022, 2023 thì đều hết sạch vốn.','Khung 1 giờ được chọn sau khi so nhiều phương án trên cùng dữ liệu nên có thể đẹp hơn thực tế.','Kết quả quá khứ không bảo đảm cho tương lai.']]];
 g.Coin={RULES,STEPS,NAME,why,RUI_RO,CL,FEE,SLIP,WARM,NGAY,GIO,indicators,kOf,dayFilter,walk};
 })(typeof window!=='undefined'?window:globalThis);
